@@ -27,6 +27,26 @@ function query(filters: Filters, page: number): string {
   return text ? `?${text}` : '';
 }
 
+/** The most a list endpoint answers in one page. */
+const MAX_PER_PAGE = 100;
+
+/** Every item of a list endpoint under `filters`, page after page: what an export of the list holds. */
+export async function fetchAllPages<T>(
+  path: string,
+  filters: Filters,
+): Promise<T[]> {
+  const items: T[] = [];
+  for (let page = 1; ; page++) {
+    const result = await api<ListPage<T>>(
+      `${path}${query({...filters, perPage: MAX_PER_PAGE}, page)}`,
+    );
+    items.push(...result.items);
+    if (result.items.length === 0 || items.length >= result.total) {
+      return items;
+    }
+  }
+}
+
 /**
  * A paginated API list with filters (the shape ListView takes); changing a filter goes back to page 1. The query
  * key is `key` plus the filters and page, so invalidating `key` reloads every page of it.
@@ -58,5 +78,7 @@ export function useList<T, F extends Filters = Filters>(
     update,
     page,
     setPage,
+    /** Every item under the current filters, not only this page's. */
+    fetchAll: () => fetchAllPages<T>(path, filters),
   };
 }

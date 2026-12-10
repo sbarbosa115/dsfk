@@ -27,6 +27,7 @@ import {
   ActionButton,
   Actions,
   Alert,
+  CsvButton,
   ErrorState,
   FilterBar,
   ListView,
@@ -39,6 +40,7 @@ import {
   Stat,
   TabIntro,
 } from '@/shared/ui';
+import {expensesCsv} from '../model/expensesCsv';
 import {expenseRowActions, type ExpenseRowAction} from '../model/rowActions';
 import {ExpenseDetailModal} from './ExpenseDetailModal';
 
@@ -236,6 +238,10 @@ function Board({plan, manager}: {plan: Plan; manager: boolean}) {
           ]}
         >
           {/* The tab's actions end its filter bar, as on Proyectos and Usuarios (QA-0005). */}
+          <CsvButton
+            name={t('expenses.csvFile')}
+            rows={async () => expensesCsv(await list.fetchAll())}
+          />
           {approved && manager && (summary?.toReimburseCount ?? 0) > 0 && (
             <ActionButton
               action="confirm"

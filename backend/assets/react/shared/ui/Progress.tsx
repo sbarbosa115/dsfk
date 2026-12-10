@@ -53,15 +53,18 @@ export function Stat({
   label,
   value,
   money = false,
+  tone,
   children,
 }: {
   label: string;
   value: ReactNode;
   money?: boolean;
+  /** "success": money that came in, set apart from figures that only move it around. */
+  tone?: 'success';
   children?: ReactNode;
 }) {
   return (
-    <div className="stat">
+    <div className={`stat ${tone ? `stat-${tone}` : ''}`}>
       <span className="stat-label">{label}</span>
       <span className={`stat-value ${money ? 'stat-value-money' : ''}`}>
         {value}

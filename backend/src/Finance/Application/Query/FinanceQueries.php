@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Finance\Application\Query;
 
 use App\Finance\Domain\Model\FundMovement;
+use App\Finance\Domain\Model\MovementType;
 use App\Finance\Domain\Model\PettyCashCycle;
 use App\Shared\Application\Query\Page;
 
@@ -16,9 +17,19 @@ interface FinanceQueries
     /**
      * Funding movements (deposits, draws, carry-overs), newest first; `$search` looks in the reference and note.
      *
+     * @param list<MovementType> $types funding types to keep; empty: all of them
+     *
      * @return Page<FundMovement>
      */
-    public function fundingPage(int $projectId, ?string $search, int $page, int $perPage): Page;
+    public function fundingPage(int $projectId, ?string $search, array $types, int $page, int $perPage): Page;
+
+    /**
+     * Money in (deposits) against money moved between accounts (draws, fund assignments, carry-overs), voided
+     * movements left out; `$search` as in fundingPage().
+     *
+     * @return array{depositCount: int, depositTotal: int, transferCount: int, transferTotal: int} totals in minor units
+     */
+    public function fundingSplit(int $projectId, ?string $search): array;
 
     public function projectOfCycle(int $cycleId): ?int;
 

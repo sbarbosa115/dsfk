@@ -352,6 +352,9 @@ const TONES: Record<string, string> = {
   cycle_signed_off: 'success',
   // Money movements: a voided one stays listed, greyed out.
   movement_voided: 'muted',
+  // Money that came into the project, against money moved between its accounts.
+  movement_in: 'success',
+  movement_transfer: 'neutral',
 };
 
 export function Badge({
@@ -758,6 +761,8 @@ interface FilterBarProps {
   onSearch?: (term: string) => void;
   searchPlaceholder?: string;
   filters?: ReadonlyArray<Filter>;
+  /** Other filters after the dropdowns (a ChipGroup). */
+  controls?: ReactNode;
   children?: ReactNode;
 }
 
@@ -766,6 +771,7 @@ export function FilterBar({
   onSearch,
   searchPlaceholder,
   filters = [],
+  controls,
   children,
 }: FilterBarProps) {
   return (
@@ -790,6 +796,7 @@ export function FilterBar({
           onChange={filter.onChange}
         />
       ))}
+      {controls}
       {children && <div className="toolbar-actions">{children}</div>}
     </div>
   );

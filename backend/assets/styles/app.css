@@ -2356,6 +2356,109 @@ select.filter-select {
   font-size: 0.85rem;
 }
 
+/* Finance: a movement as "origin → destination", one line per destination. */
+.flow-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.flow > .icon {
+  color: var(--color-muted);
+}
+
+.flow-account {
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--color-neutral-soft);
+  font-size: 0.9rem;
+}
+
+/* Money from outside the project: the same green as a deposit's badge and amount. */
+.flow-external {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.flow-amount {
+  color: var(--color-muted);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A deposit's amount adds to the project ("+", green); a move between accounts does not ("⇄", muted). */
+.amount-in {
+  color: var(--color-success);
+  font-weight: 600;
+}
+
+.amount-moved {
+  color: var(--color-muted);
+}
+
+.movement-kind {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.list-total {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Toggle chips that filter a list by kind. */
+.chip-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-self: flex-end;
+}
+
+.chip {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: none;
+  color: var(--color-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.chip:hover:not(.chip-active) {
+  border-color: var(--color-border-strong);
+  color: var(--color-text);
+}
+
+.chip-active {
+  border-color: var(--color-indigo);
+  background: var(--color-indigo-soft);
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.stat-success {
+  background: var(--color-success-soft);
+}
+
+.stat-success .stat-value {
+  color: var(--color-success);
+}
+
 @media (max-width: 600px) {
   .allocation-row {
     grid-template-columns: minmax(0, 1fr);

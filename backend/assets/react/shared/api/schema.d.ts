@@ -179,7 +179,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Deposits, draws, fund assignments and carry-overs (voided ones included), newest first. `q` searches reference and note. */
+        /**
+         * Deposits, draws, fund assignments and carry-overs (voided ones included), newest first. `q` searches reference
+         *     and note; `type` keeps some of those types (comma-separated). With the money in against the money moved.
+         */
         get: operations["get_api_finance_movements"];
         put?: never;
         post?: never;
@@ -1418,6 +1421,14 @@ export interface components {
             projectFund: components["schemas"]["ProjectFundOutput"];
             pettyCash: components["schemas"]["PettyCashSummaryOutput"];
         };
+        MovementSplitOutput: {
+            /** Deposits. */
+            depositCount: number;
+            depositTotal: string;
+            /** Contingency draws, fund assignments and carry-overs. */
+            transferCount: number;
+            transferTotal: string;
+        };
         FinancePersonOutput: {
             id: number;
             fullName: string;
@@ -1464,6 +1475,7 @@ export interface components {
             attachments: components["schemas"]["AttachmentOutput"][];
         };
         MovementPageOutput: {
+            summary: components["schemas"]["MovementSplitOutput"];
             items: components["schemas"]["MovementOutput"][];
             total: number;
             page: number;
@@ -2453,6 +2465,8 @@ export interface operations {
     get_api_finance_movements: {
         parameters: {
             query?: {
+                /** @description Comma-separated: DEPOSIT, CONTINGENCY_DRAW, CARRYOVER, FUND_ASSIGNMENT */
+                type?: string | null;
                 q?: string | null;
                 page?: number;
                 perPage?: number;
@@ -2485,6 +2499,15 @@ export interface operations {
             };
             /** @description project_not_found (also outside the project), stage_not_found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description validation_failed on "type" */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

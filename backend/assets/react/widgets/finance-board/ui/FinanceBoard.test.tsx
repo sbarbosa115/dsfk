@@ -13,16 +13,138 @@ import {FinanceBoard} from './FinanceBoard';
 // Intl puts non-breaking spaces in amounts.
 const text = (value: string) => value.replace(/\s/g, ' ');
 
-const page = (items: unknown[]) => ({
+const page = (items: unknown[], summary = {}) => ({
   items,
   total: items.length,
   page: 1,
   perPage: 50,
+  summary: {
+    depositCount: 0,
+    depositTotal: '0.00',
+    transferCount: 0,
+    transferTotal: '0.00',
+    ...summary,
+  },
 });
 
 afterEach(() => vi.unstubAllGlobals());
 
+const assignmentFixture = () =>
+  depositFixture({
+    id: 60,
+    type: 'FUND_ASSIGNMENT',
+    date: '2026-12-09',
+    amount: '1000000.00',
+    method: null,
+    reference: null,
+    entries: [
+      {
+        account: 'PROJECT_FUND',
+        stageId: null,
+        stageName: null,
+        categoryId: null,
+        categoryName: null,
+        amount: '-1000000.00',
+      },
+      {
+        account: 'STAGE',
+        stageId: 12,
+        stageName: 'Estructura',
+        categoryId: null,
+        categoryName: null,
+        amount: '1000000.00',
+      },
+    ],
+  });
+
 describe('FinanceBoard', () => {
+  it('sets money in apart from money moved, filters by kind and downloads what is listed', async () => {
+    const split = {
+      depositCount: 1,
+      depositTotal: '2000000.00',
+      transferCount: 1,
+      transferTotal: '1000000.00',
+    };
+    const fetchMock = mockApi({
+      'GET /api/projects/9/finance': financeFixture(),
+      'GET /api/projects/9/movements': page(
+        [assignmentFixture(), depositFixture()],
+        split,
+      ),
+      'GET /api/projects/9/movements?type=FUND_ASSIGNMENT%2CCARRYOVER%2CCONTINGENCY_DRAW':
+        page([assignmentFixture()], split),
+      'GET /api/projects/9/movements?type=FUND_ASSIGNMENT%2CCARRYOVER%2CCONTINGENCY_DRAW&perPage=100':
+        page([assignmentFixture()], split),
+    });
+    const created = vi.fn<(blob: Blob) => string>(() => 'blob:csv');
+    // jsdom has no object URLs: the file is read back from the Blob handed over.
+    URL.createObjectURL = created;
+    URL.revokeObjectURL = vi.fn();
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
+    renderWithProviders(<FinanceBoard projectId={9} />);
+
+    const moneyIn = (await screen.findByText('Entradas al proyecto'))
+      .parentElement!;
+    expect(text(moneyIn.textContent!)).toContain('$ 2.000.000');
+    expect(text(moneyIn.textContent!)).toContain('Depósitos: 1');
+    const moved = screen.getByText('Traslados internos').parentElement!;
+    expect(text(moved.textContent!)).toContain('no suman a lo recibido');
+
+    const assignment = screen.getByText('Asignación del fondo').closest('tr')!;
+    expect(within(assignment).getByText('Traslado')).toHaveClass(
+      'badge-neutral',
+    );
+    expect(text(assignment.textContent!)).toContain(
+      'Fondo del proyecto hacia Estructura',
+    );
+    expect(text(assignment.querySelector('.amount-moved')!.textContent!)).toBe(
+      '⇄ $ 1.000.000',
+    );
+    expect(
+      text(
+        screen.getByText('Recibido en el proyecto (solo entradas)')
+          .parentElement!.textContent!,
+      ),
+    ).toContain('+ $ 2.000.000');
+
+    await userEvent.click(screen.getByRole('button', {name: 'Traslados'}));
+    expect(screen.getByRole('button', {name: 'Traslados'})).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(
+      await screen.findByText('Total trasladado entre cuentas'),
+    ).toBeInTheDocument();
+    await screen.findByText(
+      (_, el) =>
+        el?.tagName === 'TBODY' && el.querySelectorAll('tr').length === 1,
+    );
+
+    await userEvent.click(screen.getByRole('button', {name: 'Descargar CSV'}));
+    await vi.waitFor(() => expect(click).toHaveBeenCalled());
+    expect(
+      fetchMock.mock.calls.some(([url]) =>
+        String(url).endsWith(
+          'type=FUND_ASSIGNMENT%2CCARRYOVER%2CCONTINGENCY_DRAW&perPage=100',
+        ),
+      ),
+      'the file holds the filtered list, every page of it',
+    ).toBe(true);
+    const blob = created.mock.calls[0]![0];
+    expect(
+      [...new Uint8Array(await blob.arrayBuffer()).slice(0, 3)],
+      'a byte-order mark, so Excel reads the accents',
+    ).toEqual([0xef, 0xbb, 0xbf]);
+    const csv = await blob.text();
+    expect(csv.split('\r\n')).toEqual([
+      'Fecha;Movimiento;Tipo;Origen;Destino;Monto;Medio de pago;Referencia;Nota;Estado',
+      '2026-12-09;Asignación del fondo;Traslado;Fondo del proyecto;Estructura;1000000,00;;;;',
+    ]);
+    click.mockRestore();
+  });
+
   it('shows where the money is: totals, each stage against its budget, and the movements', async () => {
     mockApi({
       'GET /api/projects/9/finance': financeFixture(),
@@ -65,9 +187,13 @@ describe('FinanceBoard', () => {
       within(voided).queryByRole('button', {name: 'Anular'}),
     ).not.toBeInTheDocument();
     const live = screen.getByText('TRX-001').closest('tr')!;
-    expect(
-      text(within(live).getByText(/Cimentación · Materiales/).textContent!),
-    ).toBe('Cimentación · Materiales: $ 1.500.000');
+    const flow = within(live)
+      .getByText('Cimentación · Materiales')
+      .closest('li')!;
+    expect(text(flow.textContent!)).toBe(
+      'Externo hacia Cimentación · Materiales$ 1.500.000',
+    );
+    expect(within(live).getByText('Entrada')).toHaveClass('badge-success');
     expect(
       within(live).getByRole('button', {name: 'Adjuntar'}),
       'a deposit without its proof asks for it first',

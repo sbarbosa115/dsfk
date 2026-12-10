@@ -328,6 +328,32 @@ final class FinanceApiTest extends ApiTestCase
         $this->assertError(403, 'forbidden');
     }
 
+    public function testTheMovementsSplitIntoMoneyInAndMoneyMovedWithTheirTotals(): void
+    {
+        $this->approve();
+        $this->deposit([['destination' => 'PROJECT_FUND', 'amount' => '500000'], ['destination' => 'CONTINGENCY', 'amount' => '200000']], 'IN-1');
+        $duplicate = $this->deposit([$this->toStage($this->foundation, '90000')], 'IN-2');
+        $this->assign(['destination' => 'STAGE', 'stageId' => $this->structure, 'amount' => '300000']);
+        $this->draw($this->structure, '150000');
+        $this->request('POST', '/api/movements/'.$duplicate['id'].'/void', ['reason' => 'Duplicado']);
+
+        $all = $this->json('GET', $this->base.'/movements');
+        self::assertSame(4, $all['total']);
+        self::assertSame(['depositCount' => 1, 'depositTotal' => '700000.00', 'transferCount' => 2, 'transferTotal' => '450000.00'], $all['summary'], 'voided movements count for neither');
+
+        $in = $this->json('GET', $this->base.'/movements?type=DEPOSIT');
+        self::assertSame(['DEPOSIT', 'DEPOSIT'], array_column($in['items'], 'type'), 'the voided one stays listed');
+        $moved = $this->json('GET', $this->base.'/movements?type=FUND_ASSIGNMENT,CARRYOVER,CONTINGENCY_DRAW');
+        self::assertSame(['CONTINGENCY_DRAW', 'FUND_ASSIGNMENT'], array_column($moved['items'], 'type'));
+        self::assertSame($all['summary'], $moved['summary'], 'the totals ignore the type filter, so both stay visible');
+
+        self::assertSame(['depositCount' => 1, 'depositTotal' => '700000.00', 'transferCount' => 0, 'transferTotal' => '0.00'], $this->json('GET', $this->base.'/movements?q=in-1')['summary'], 'but follow the search');
+
+        $data = $this->request('GET', $this->base.'/movements?type=EXPENSE');
+        $this->assertStatus(422);
+        self::assertSame(['Tipo de movimiento inválido.'], $data['violations']['type']);
+    }
+
     public function testCompletingAStageMovesItsLeftoverToTheProjectFund(): void
     {
         $this->approve();

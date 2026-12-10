@@ -5,6 +5,9 @@ export type Finance = Schema<'FinanceOutput'>;
 export type StageFunding = Finance['stages'][number];
 export type CategorySpending = Finance['categories'][number];
 export type Movement = Schema<'MovementOutput'>;
+export type MovementPage = Schema<'MovementPageOutput'>;
+/** Money in against money moved, under the list's search (not its type filter). */
+export type MovementSplit = MovementPage['summary'];
 export type LedgerEntry = Movement['entries'][number];
 export type MovementType = Movement['type'];
 export type LedgerAccount = LedgerEntry['account'];
