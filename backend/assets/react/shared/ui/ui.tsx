@@ -760,6 +760,8 @@ interface FilterBarProps {
   search?: string | number;
   onSearch?: (term: string) => void;
   searchPlaceholder?: string;
+  /** "narrow" when the search names short fields ("Referencia o nota…"), leaving the bar room. */
+  searchSize?: 'narrow';
   filters?: ReadonlyArray<Filter>;
   children?: ReactNode;
 }
@@ -768,6 +770,7 @@ export function FilterBar({
   search,
   onSearch,
   searchPlaceholder,
+  searchSize,
   filters = [],
   children,
 }: FilterBarProps) {
@@ -775,7 +778,9 @@ export function FilterBar({
     <div className="toolbar">
       {/* Labelled like the dropdowns beside it, so every control in the bar says what it is and they line up. */}
       {onSearch && (
-        <label className="filter-select filter-search">
+        <label
+          className={`filter-select filter-search${searchSize ? ` filter-search-${searchSize}` : ''}`}
+        >
           <span className="filter-select-label">{t('common.searchLabel')}</span>
           <SearchInput
             value={search === undefined ? '' : String(search)}

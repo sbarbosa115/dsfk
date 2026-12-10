@@ -339,7 +339,7 @@ final class FinanceApiTest extends ApiTestCase
 
         $all = $this->json('GET', $this->base.'/movements');
         self::assertSame(4, $all['total']);
-        self::assertSame(['depositCount' => 1, 'depositTotal' => '700000.00', 'transferCount' => 2, 'transferTotal' => '450000.00'], $all['summary'], 'voided movements count for neither');
+        self::assertSame(['depositCount' => 1, 'depositTotal' => '700000.00', 'transferCount' => 2, 'transferTotal' => '450000.00', 'depositListed' => 2, 'transferListed' => 2], $all['summary'], 'a voided movement counts for neither total, but it is listed');
 
         $in = $this->json('GET', $this->base.'/movements?type=DEPOSIT');
         self::assertSame(['DEPOSIT', 'DEPOSIT'], array_column($in['items'], 'type'), 'the voided one stays listed');
@@ -347,7 +347,7 @@ final class FinanceApiTest extends ApiTestCase
         self::assertSame(['CONTINGENCY_DRAW', 'FUND_ASSIGNMENT'], array_column($moved['items'], 'type'));
         self::assertSame($all['summary'], $moved['summary'], 'the totals ignore the type filter, so both stay visible');
 
-        self::assertSame(['depositCount' => 1, 'depositTotal' => '700000.00', 'transferCount' => 0, 'transferTotal' => '0.00'], $this->json('GET', $this->base.'/movements?q=in-1')['summary'], 'but follow the search');
+        self::assertSame(['depositCount' => 1, 'depositTotal' => '700000.00', 'transferCount' => 0, 'transferTotal' => '0.00', 'depositListed' => 1, 'transferListed' => 0], $this->json('GET', $this->base.'/movements?q=in-1')['summary'], 'but follow the search');
 
         $data = $this->request('GET', $this->base.'/movements?type=EXPENSE');
         $this->assertStatus(422);

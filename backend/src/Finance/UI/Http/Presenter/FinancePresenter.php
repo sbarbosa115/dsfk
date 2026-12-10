@@ -153,7 +153,7 @@ final readonly class FinancePresenter
     }
 
     /**
-     * @param array{depositCount: int, depositTotal: int, transferCount: int, transferTotal: int} $split minor units
+     * @param array{depositCount: int, depositTotal: int, transferCount: int, transferTotal: int, depositListed: int, transferListed: int} $split minor units
      */
     public function split(int $projectId, array $split): MovementSplitOutput
     {
@@ -164,6 +164,8 @@ final readonly class FinancePresenter
             MinorUnits::toMajor($split['depositTotal'], $currency),
             $split['transferCount'],
             MinorUnits::toMajor($split['transferTotal'], $currency),
+            $split['depositListed'],
+            $split['transferListed'],
         );
     }
 

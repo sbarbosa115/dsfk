@@ -25,9 +25,10 @@ interface FinanceQueries
 
     /**
      * Money in (deposits) against money moved between accounts (draws, fund assignments, carry-overs), voided
-     * movements left out; `$search` as in fundingPage().
+     * movements left out of the counts and totals; the listed counts take them in, as the list shows them. `$search`
+     * as in fundingPage().
      *
-     * @return array{depositCount: int, depositTotal: int, transferCount: int, transferTotal: int} totals in minor units
+     * @return array{depositCount: int, depositTotal: int, transferCount: int, transferTotal: int, depositListed: int, transferListed: int} totals in minor units
      */
     public function fundingSplit(int $projectId, ?string $search): array;
 

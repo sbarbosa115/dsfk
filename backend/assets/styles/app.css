@@ -1051,6 +1051,10 @@ select.filter-select {
   width: 320px;
 }
 
+.filter-search-narrow {
+  width: 260px;
+}
+
 .filter-search .search {
   max-width: none;
 }
@@ -2428,9 +2432,8 @@ select.filter-select {
 }
 
 /*
- * The line between a list's toolbar and its table: what narrows the view (kind chips), the key to the row colours,
- * and the list's export at the far end. Kept out of the toolbar, which holds the search, the filters and the tab's
- * own actions on one line.
+ * The line between a list's toolbar and its table: what narrows the view (kind chips) and the key to the row
+ * colours. Kept out of the toolbar, which holds the search, the filters and the tab's own actions on one line.
  */
 .list-bar {
   display: flex;
@@ -2442,13 +2445,6 @@ select.filter-select {
 
 .list-bar > .row-legend {
   margin: 0;
-}
-
-.list-bar > .list-bar-end {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
 }
 
 .chip {
@@ -2465,6 +2461,13 @@ select.filter-select {
 .chip:hover:not(.chip-active) {
   border-color: var(--color-border-strong);
   color: var(--color-text);
+}
+
+.chip-count {
+  margin-left: 2px;
+  color: var(--color-muted);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
 }
 
 .chip-active {

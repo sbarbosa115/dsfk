@@ -1428,6 +1428,9 @@ export interface components {
             /** Contingency draws, fund assignments and carry-overs. */
             transferCount: number;
             transferTotal: string;
+            /** Rows the list holds of each kind, voided ones included: the counts on its kind chips. */
+            depositListed: number;
+            transferListed: number;
         };
         FinancePersonOutput: {
             id: number;

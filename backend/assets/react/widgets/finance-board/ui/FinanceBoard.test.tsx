@@ -23,6 +23,8 @@ const page = (items: unknown[], summary = {}) => ({
     depositTotal: '0.00',
     transferCount: 0,
     transferTotal: '0.00',
+    depositListed: 0,
+    transferListed: 0,
     ...summary,
   },
 });
@@ -64,6 +66,8 @@ describe('FinanceBoard', () => {
       depositTotal: '2000000.00',
       transferCount: 1,
       transferTotal: '1000000.00',
+      depositListed: 2,
+      transferListed: 1,
     };
     const fetchMock = mockApi({
       'GET /api/projects/9/finance': financeFixture(),
@@ -109,8 +113,22 @@ describe('FinanceBoard', () => {
       ),
     ).toContain('+ $ 2.000.000');
 
-    await userEvent.click(screen.getByRole('button', {name: 'Traslados'}));
-    expect(screen.getByRole('button', {name: 'Traslados'})).toHaveAttribute(
+    expect(
+      screen.getByRole('button', {name: 'Todos 3'}),
+      'the chips count the rows they list, a voided one too',
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      screen.getByRole('button', {name: 'Entradas 2'}),
+    ).toBeInTheDocument();
+    expect(
+      within(
+        screen.getByRole('heading', {name: 'Movimientos'}).closest('section')!,
+      ).queryByText('Color de la fila:'),
+      'no voided movement listed, so no key to its colour',
+    ).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', {name: 'Traslados 1'}));
+    expect(screen.getByRole('button', {name: 'Traslados 1'})).toHaveAttribute(
       'aria-pressed',
       'true',
     );
@@ -122,7 +140,15 @@ describe('FinanceBoard', () => {
         el?.tagName === 'TBODY' && el.querySelectorAll('tr').length === 1,
     );
 
-    await userEvent.click(screen.getByRole('button', {name: 'Descargar CSV'}));
+    expect(
+      screen.getByRole('button', {name: 'Registrar depósito'}),
+    ).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole('button', {name: 'Más acciones: Movimientos'}),
+    );
+    await userEvent.click(
+      screen.getByRole('menuitem', {name: /Descargar CSV/}),
+    );
     await vi.waitFor(() => expect(click).toHaveBeenCalled());
     expect(
       fetchMock.mock.calls.some(([url]) =>
@@ -472,6 +498,10 @@ describe('FinanceBoard', () => {
     expect(
       screen.queryByRole('button', {name: 'Registrar depósito'}),
     ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', {name: 'Descargar CSV'}),
+      'who only looks still downloads the list, from a button of its own',
+    ).toBeInTheDocument();
     expect(
       screen.queryByRole('button', {name: /Más acciones/}),
       'nothing to void or add for the PM, so no menu either',

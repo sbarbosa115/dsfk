@@ -27,9 +27,9 @@ import {
   ActionButton,
   Actions,
   Alert,
-  CsvButton,
   ErrorState,
   FilterBar,
+  ListMainAction,
   ListView,
   Loading,
   Money,
@@ -247,32 +247,26 @@ function Board({plan, manager}: {plan: Plan; manager: boolean}) {
               {t('expenses.reimburse')}
             </ActionButton>
           )}
-          {approved && (
-            <ActionButton
-              action="setup"
-              main
-              size="md"
-              icon="plus"
-              onClick={() => setDialog({kind: 'record'})}
-            >
-              {t('expenses.record')}
-            </ActionButton>
-          )}
-        </FilterBar>
-        <div className="list-bar">
-          <RowLegend
-            statuses={EXPENSE_STATUSES.map((s) => ({
-              value: expenseTone(s),
-              label: expenseStatusLabel(s),
-            }))}
+          <ListMainAction
+            list={t('projects.tabs.expenses')}
+            main={
+              approved && {
+                label: t('expenses.record'),
+                action: 'setup',
+                icon: 'plus',
+                onClick: () => setDialog({kind: 'record'}),
+              }
+            }
+            name={t('expenses.csvFile')}
+            rows={async () => expensesCsv(await list.fetchAll())}
           />
-          <div className="list-bar-end">
-            <CsvButton
-              name={t('expenses.csvFile')}
-              rows={async () => expensesCsv(await list.fetchAll())}
-            />
-          </div>
-        </div>
+        </FilterBar>
+        <RowLegend
+          statuses={EXPENSE_STATUSES.map((s) => ({
+            value: expenseTone(s),
+            label: expenseStatusLabel(s),
+          }))}
+        />
         <ListView
           list={list}
           showAll={{status: '', stageId: ''}}

@@ -5094,7 +5094,9 @@
                     "depositCount",
                     "depositTotal",
                     "transferCount",
-                    "transferTotal"
+                    "transferTotal",
+                    "depositListed",
+                    "transferListed"
                 ],
                 "properties": {
                     "depositCount": {
@@ -5110,6 +5112,13 @@
                     },
                     "transferTotal": {
                         "type": "string"
+                    },
+                    "depositListed": {
+                        "title": "Rows the list holds of each kind, voided ones included: the counts on its kind chips.",
+                        "type": "integer"
+                    },
+                    "transferListed": {
+                        "type": "integer"
                     }
                 },
                 "type": "object"

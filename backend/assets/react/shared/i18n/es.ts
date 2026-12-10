@@ -52,6 +52,7 @@ export const es = {
     logout: 'Cerrar sesión',
     all: 'Todos',
     downloadCsv: 'Descargar CSV',
+    downloadCsvHelp: 'La lista como está filtrada, todas las páginas.',
     choose: 'Selecciona…',
     edit: 'Editar',
     disable: 'Desactivar',
