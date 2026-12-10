@@ -2425,11 +2425,34 @@ select.filter-select {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  align-self: flex-end;
+}
+
+/*
+ * The line between a list's toolbar and its table: what narrows the view (kind chips), the key to the row colours,
+ * and the list's export at the far end. Kept out of the toolbar, which holds the search, the filters and the tab's
+ * own actions on one line.
+ */
+.list-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  margin-bottom: 10px;
+}
+
+.list-bar > .row-legend {
+  margin: 0;
+}
+
+.list-bar > .list-bar-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
 }
 
 .chip {
-  min-height: 40px;
+  min-height: 36px;
   padding: 0 16px;
   border: 1px solid var(--color-border);
   border-radius: 999px;

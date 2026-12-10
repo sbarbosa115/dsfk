@@ -173,27 +173,29 @@ export function MovementList({
         search={list.filters.q}
         onSearch={(q) => list.update({q})}
         searchPlaceholder={t('finance.searchMovements')}
-        controls={
-          <ChipGroup<KindFilter>
-            label={t('finance.kindFilter')}
-            value={kind}
-            options={(['ALL', 'IN', 'TRANSFER'] as const).map((k) => ({
-              value: k,
-              label: t(`finance.kinds.${k}`),
-            }))}
-            onChange={(k) => list.update({type: kindTypes(k)})}
-          />
-        }
       >
-        <CsvButton
-          name={t('finance.csv.file')}
-          rows={async () => movementsCsv(await list.fetchAll())}
-        />
         {actions}
       </FilterBar>
-      <RowLegend
-        statuses={[{value: 'movement_voided', label: t('finance.voided')}]}
-      />
+      <div className="list-bar">
+        <ChipGroup<KindFilter>
+          label={t('finance.kindFilter')}
+          value={kind}
+          options={(['ALL', 'IN', 'TRANSFER'] as const).map((k) => ({
+            value: k,
+            label: t(`finance.kinds.${k}`),
+          }))}
+          onChange={(k) => list.update({type: kindTypes(k)})}
+        />
+        <RowLegend
+          statuses={[{value: 'movement_voided', label: t('finance.voided')}]}
+        />
+        <div className="list-bar-end">
+          <CsvButton
+            name={t('finance.csv.file')}
+            rows={async () => movementsCsv(await list.fetchAll())}
+          />
+        </div>
+      </div>
       <ListView
         list={list}
         columns={[

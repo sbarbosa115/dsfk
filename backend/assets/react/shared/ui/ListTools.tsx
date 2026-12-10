@@ -66,7 +66,6 @@ export function CsvButton({
     <>
       <ActionButton
         action="file"
-        size="md"
         icon="download"
         busy={busy}
         onClick={() => void download()}

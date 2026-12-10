@@ -238,10 +238,6 @@ function Board({plan, manager}: {plan: Plan; manager: boolean}) {
           ]}
         >
           {/* The tab's actions end its filter bar, as on Proyectos and Usuarios (QA-0005). */}
-          <CsvButton
-            name={t('expenses.csvFile')}
-            rows={async () => expensesCsv(await list.fetchAll())}
-          />
           {approved && manager && (summary?.toReimburseCount ?? 0) > 0 && (
             <ActionButton
               action="confirm"
@@ -263,12 +259,20 @@ function Board({plan, manager}: {plan: Plan; manager: boolean}) {
             </ActionButton>
           )}
         </FilterBar>
-        <RowLegend
-          statuses={EXPENSE_STATUSES.map((s) => ({
-            value: expenseTone(s),
-            label: expenseStatusLabel(s),
-          }))}
-        />
+        <div className="list-bar">
+          <RowLegend
+            statuses={EXPENSE_STATUSES.map((s) => ({
+              value: expenseTone(s),
+              label: expenseStatusLabel(s),
+            }))}
+          />
+          <div className="list-bar-end">
+            <CsvButton
+              name={t('expenses.csvFile')}
+              rows={async () => expensesCsv(await list.fetchAll())}
+            />
+          </div>
+        </div>
         <ListView
           list={list}
           showAll={{status: '', stageId: ''}}

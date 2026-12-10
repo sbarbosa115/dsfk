@@ -761,8 +761,6 @@ interface FilterBarProps {
   onSearch?: (term: string) => void;
   searchPlaceholder?: string;
   filters?: ReadonlyArray<Filter>;
-  /** Other filters after the dropdowns (a ChipGroup). */
-  controls?: ReactNode;
   children?: ReactNode;
 }
 
@@ -771,7 +769,6 @@ export function FilterBar({
   onSearch,
   searchPlaceholder,
   filters = [],
-  controls,
   children,
 }: FilterBarProps) {
   return (
@@ -796,7 +793,6 @@ export function FilterBar({
           onChange={filter.onChange}
         />
       ))}
-      {controls}
       {children && <div className="toolbar-actions">{children}</div>}
     </div>
   );
