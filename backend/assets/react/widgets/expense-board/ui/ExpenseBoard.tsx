@@ -27,9 +27,9 @@ import {
   ActionButton,
   Actions,
   Alert,
-  CsvButton,
   ErrorState,
   FilterBar,
+  ListMainAction,
   ListView,
   Loading,
   Money,
@@ -238,10 +238,6 @@ function Board({plan, manager}: {plan: Plan; manager: boolean}) {
           ]}
         >
           {/* The tab's actions end its filter bar, as on Proyectos and Usuarios (QA-0005). */}
-          <CsvButton
-            name={t('expenses.csvFile')}
-            rows={async () => expensesCsv(await list.fetchAll())}
-          />
           {approved && manager && (summary?.toReimburseCount ?? 0) > 0 && (
             <ActionButton
               action="confirm"
@@ -251,17 +247,19 @@ function Board({plan, manager}: {plan: Plan; manager: boolean}) {
               {t('expenses.reimburse')}
             </ActionButton>
           )}
-          {approved && (
-            <ActionButton
-              action="setup"
-              main
-              size="md"
-              icon="plus"
-              onClick={() => setDialog({kind: 'record'})}
-            >
-              {t('expenses.record')}
-            </ActionButton>
-          )}
+          <ListMainAction
+            list={t('projects.tabs.expenses')}
+            main={
+              approved && {
+                label: t('expenses.record'),
+                action: 'setup',
+                icon: 'plus',
+                onClick: () => setDialog({kind: 'record'}),
+              }
+            }
+            name={t('expenses.csvFile')}
+            rows={async () => expensesCsv(await list.fetchAll())}
+          />
         </FilterBar>
         <RowLegend
           statuses={EXPENSE_STATUSES.map((s) => ({

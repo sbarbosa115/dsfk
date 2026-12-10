@@ -79,6 +79,8 @@ interface RowActionsProps {
    * milestones): a column of filled buttons drowns out what needs attention.
    */
   quiet?: boolean;
+  /** "md" for a toolbar's split action ("Registrar depósito ▾"); rows keep the small size. */
+  size?: 'sm' | 'md';
 }
 
 // The same width as the phone layout of tables in app.css.
@@ -186,6 +188,7 @@ export function RowActions({
   toggle,
   lead,
   quiet = false,
+  size = 'sm',
 }: RowActionsProps) {
   const {main, more} = foldCommon(given, givenMore, {view, edit, toggle});
   const groups = more
@@ -204,12 +207,12 @@ export function RowActions({
       {lead}
       {(main || hasMenu) && (
         <span className={`split${main && hasMenu ? ' is-split' : ''}`}>
-          {main && <MainButton action={main} quiet={quiet} />}
+          {main && <MainButton action={main} quiet={quiet} size={size} />}
           {hasMenu && (
             <button
               ref={trigger}
               type="button"
-              className={`${actionClass(main ? main.action : 'open')} split-toggle${main ? (quiet ? '' : ' is-main') : ' split-more'}`}
+              className={`${actionClass(main ? main.action : 'open', '', size)} split-toggle${main ? (quiet ? '' : ' is-main') : ' split-more'}`}
               aria-label={main ? t('rowActions.more', {name}) : undefined}
               aria-haspopup="menu"
               aria-expanded={open}
@@ -258,11 +261,13 @@ const NEW_TAB = {target: '_blank', rel: 'noopener noreferrer'};
 function MainButton({
   action,
   quiet = false,
+  size = 'sm',
 }: {
   action: RowAction;
   quiet?: boolean;
+  size?: 'sm' | 'md';
 }) {
-  const className = actionClass(action.action, quiet ? '' : 'is-main');
+  const className = actionClass(action.action, quiet ? '' : 'is-main', size);
   const icon = action.icon ?? MAIN_ICONS[action.action];
   const content = (
     <>

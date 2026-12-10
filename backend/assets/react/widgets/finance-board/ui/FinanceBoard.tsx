@@ -168,17 +168,13 @@ export function FinanceBoard({projectId}: {projectId: number}) {
                     {t('finance.draw')}
                   </ActionButton>
                 )}
-                <ActionButton
-                  action="setup"
-                  main
-                  size="md"
-                  icon="plus"
-                  onClick={() => setDialog({kind: 'deposit'})}
-                >
-                  {t('finance.newDeposit')}
-                </ActionButton>
               </>
             ) : null
+          }
+          onDeposit={
+            f.permissions.deposit
+              ? () => setDialog({kind: 'deposit'})
+              : undefined
           }
         />
       </section>

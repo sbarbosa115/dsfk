@@ -151,23 +151,28 @@ final readonly class DoctrineLedgerRepository implements LedgerRepository, Finan
     public function fundingSplit(int $projectId, ?string $search): array
     {
         $qb = $this->em->createQueryBuilder()
-            ->select('m.type AS type', 'COUNT(m.id) AS count', 'SUM(m.amount) AS total')
+            ->select(
+                'm.type AS type',
+                'COUNT(m.id) AS listed',
+                'SUM(CASE WHEN m.voidedAt IS NULL THEN 1 ELSE 0 END) AS count',
+                'SUM(CASE WHEN m.voidedAt IS NULL THEN m.amount ELSE 0 END) AS total',
+            )
             ->from(FundMovement::class, 'm')
             ->where('m.projectId = :project')
             ->andWhere('m.type IN (:types)')
-            ->andWhere('m.voidedAt IS NULL')
             ->setParameter('project', $projectId)
             ->setParameter('types', MovementType::funding())
             ->groupBy('m.type');
         Search::apply($qb, $search, ['m.reference', 'm.note']);
-        /** @var list<array{type: MovementType|string, count: int|string, total: int|string|null}> $rows */
+        /** @var list<array{type: MovementType|string, listed: int|string, count: int|string|null, total: int|string|null}> $rows */
         $rows = $qb->getQuery()->getArrayResult();
-        $split = ['depositCount' => 0, 'depositTotal' => 0, 'transferCount' => 0, 'transferTotal' => 0];
+        $split = ['depositCount' => 0, 'depositTotal' => 0, 'transferCount' => 0, 'transferTotal' => 0, 'depositListed' => 0, 'transferListed' => 0];
         foreach ($rows as $row) {
             $type = $row['type'] instanceof MovementType ? $row['type'] : MovementType::from($row['type']);
             $kind = MovementType::Deposit === $type ? 'deposit' : 'transfer';
             $split[$kind.'Count'] += (int) $row['count'];
             $split[$kind.'Total'] += (int) $row['total'];
+            $split[$kind.'Listed'] += (int) $row['listed'];
         }
 
         return $split;

@@ -11,6 +11,7 @@ import {
   type Movement,
   type MovementKind,
   type MovementPage,
+  type MovementSplit,
 } from '@/entities/finance';
 import {t} from '@/shared/i18n';
 import {formatDate, formatMoney} from '@/shared/lib/format';
@@ -19,9 +20,9 @@ import {
   Actions,
   Badge,
   ChipGroup,
-  CsvButton,
   FilterBar,
   Icon,
+  ListMainAction,
   ListView,
   Money,
   Row,
@@ -40,6 +41,13 @@ const kindTypes = (kind: KindFilter): string =>
   kind === 'ALL' ? '' : MOVEMENT_KIND_TYPES[kind].join(',');
 const kindOf = (type: string): KindFilter =>
   (['IN', 'TRANSFER'] as const).find((k) => kindTypes(k) === type) ?? 'ALL';
+
+/** The rows each chip lists, voided ones included (the tiles' counts leave them out). */
+function listedCount(split: MovementSplit, kind: KindFilter): number {
+  if (kind === 'IN') return split.depositListed;
+  if (kind === 'TRANSFER') return split.transferListed;
+  return split.depositListed + split.transferListed;
+}
 
 /** "Externo → Caja menor", one line per destination; the amount only when there are several. */
 function FlowList({
@@ -124,13 +132,16 @@ export function MovementList({
   onVoid,
   onAttach,
   actions,
+  onDeposit,
 }: {
   projectId: number;
   finance: Finance;
   onVoid: (movement: Movement) => void;
   onAttach: (movement: Movement) => void;
-  /** The tab's own actions (Registrar depósito), at the end of the filter bar (QA-0005). */
+  /** The tab's other actions (Asignar del fondo, Usar contingencia), before its main one (QA-0005). */
   actions?: ReactNode;
+  /** Registering a deposit: the main action, with "Descargar CSV" in its menu. None: CSV alone. */
+  onDeposit?: () => void;
 }) {
   const list = useList<Movement, {q: string; type: string}>(
     movementsKey(projectId),
@@ -173,27 +184,41 @@ export function MovementList({
         search={list.filters.q}
         onSearch={(q) => list.update({q})}
         searchPlaceholder={t('finance.searchMovements')}
-        controls={
-          <ChipGroup<KindFilter>
-            label={t('finance.kindFilter')}
-            value={kind}
-            options={(['ALL', 'IN', 'TRANSFER'] as const).map((k) => ({
-              value: k,
-              label: t(`finance.kinds.${k}`),
-            }))}
-            onChange={(k) => list.update({type: kindTypes(k)})}
-          />
-        }
+        searchSize="narrow"
       >
-        <CsvButton
+        {actions}
+        <ListMainAction
+          list={t('finance.movements')}
+          main={
+            onDeposit && {
+              label: t('finance.newDeposit'),
+              action: 'setup',
+              icon: 'plus',
+              onClick: onDeposit,
+            }
+          }
           name={t('finance.csv.file')}
           rows={async () => movementsCsv(await list.fetchAll())}
         />
-        {actions}
       </FilterBar>
-      <RowLegend
-        statuses={[{value: 'movement_voided', label: t('finance.voided')}]}
-      />
+      <div className="list-bar">
+        <ChipGroup<KindFilter>
+          label={t('finance.kindFilter')}
+          value={kind}
+          options={(['ALL', 'IN', 'TRANSFER'] as const).map((k) => ({
+            value: k,
+            label: t(`finance.kinds.${k}`),
+            count: split && listedCount(split, k),
+          }))}
+          onChange={(k) => list.update({type: kindTypes(k)})}
+        />
+        {/* The key to the row colours only says something while a voided movement is listed. */}
+        {list.data?.items.some((m) => m.voided) && (
+          <RowLegend
+            statuses={[{value: 'movement_voided', label: t('finance.voided')}]}
+          />
+        )}
+      </div>
       <ListView
         list={list}
         columns={[
