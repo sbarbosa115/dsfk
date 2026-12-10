@@ -856,9 +856,20 @@
                 "tags": [
                     "Finance"
                 ],
-                "summary": "Deposits, draws, fund assignments and carry-overs (voided ones included), newest first. `q` searches reference and note.",
+                "summary": "Deposits, draws, fund assignments and carry-overs (voided ones included), newest first. `q` searches reference\nand note; `type` keeps some of those types (comma-separated). With the money in against the money moved.",
                 "operationId": "get_api_finance_movements",
                 "parameters": [
+                    {
+                        "name": "type",
+                        "in": "query",
+                        "description": "Comma-separated: DEPOSIT, CONTINGENCY_DRAW, CARRYOVER, FUND_ASSIGNMENT",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "nullable": true,
+                            "default": null
+                        }
+                    },
                     {
                         "name": "q",
                         "in": "query",
@@ -907,6 +918,16 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/MovementPageOutput"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "validation_failed on \"type\"",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
                                 }
                             }
                         }
@@ -5068,6 +5089,31 @@
                 },
                 "type": "object"
             },
+            "MovementSplitOutput": {
+                "required": [
+                    "depositCount",
+                    "depositTotal",
+                    "transferCount",
+                    "transferTotal"
+                ],
+                "properties": {
+                    "depositCount": {
+                        "title": "Deposits.",
+                        "type": "integer"
+                    },
+                    "depositTotal": {
+                        "type": "string"
+                    },
+                    "transferCount": {
+                        "title": "Contingency draws, fund assignments and carry-overs.",
+                        "type": "integer"
+                    },
+                    "transferTotal": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
             "FinancePersonOutput": {
                 "required": [
                     "id",
@@ -5248,12 +5294,16 @@
             },
             "MovementPageOutput": {
                 "required": [
+                    "summary",
                     "items",
                     "total",
                     "page",
                     "perPage"
                 ],
                 "properties": {
+                    "summary": {
+                        "$ref": "#/components/schemas/MovementSplitOutput"
+                    },
                     "items": {
                         "type": "array",
                         "items": {

@@ -129,7 +129,7 @@ final readonly class DoctrineLedgerRepository implements LedgerRepository, Finan
         return $this->em->find(FundMovement::class, $movementId)?->getProjectId();
     }
 
-    public function fundingPage(int $projectId, ?string $search, int $page, int $perPage): Page
+    public function fundingPage(int $projectId, ?string $search, array $types, int $page, int $perPage): Page
     {
         $qb = $this->em->createQueryBuilder()
             ->select('m', 'e')
@@ -138,7 +138,7 @@ final readonly class DoctrineLedgerRepository implements LedgerRepository, Finan
             ->where('m.projectId = :project')
             ->andWhere('m.type IN (:types)')
             ->setParameter('project', $projectId)
-            ->setParameter('types', MovementType::funding())
+            ->setParameter('types', [] === $types ? MovementType::funding() : $types)
             ->orderBy('m.date', 'DESC')
             ->addOrderBy('m.id', 'DESC');
         Search::apply($qb, $search, ['m.reference', 'm.note']);
@@ -146,6 +146,31 @@ final readonly class DoctrineLedgerRepository implements LedgerRepository, Finan
         $paginator = new Paginator($qb, fetchJoinCollection: true);
 
         return new Page(array_values(iterator_to_array($paginator)), \count($paginator));
+    }
+
+    public function fundingSplit(int $projectId, ?string $search): array
+    {
+        $qb = $this->em->createQueryBuilder()
+            ->select('m.type AS type', 'COUNT(m.id) AS count', 'SUM(m.amount) AS total')
+            ->from(FundMovement::class, 'm')
+            ->where('m.projectId = :project')
+            ->andWhere('m.type IN (:types)')
+            ->andWhere('m.voidedAt IS NULL')
+            ->setParameter('project', $projectId)
+            ->setParameter('types', MovementType::funding())
+            ->groupBy('m.type');
+        Search::apply($qb, $search, ['m.reference', 'm.note']);
+        /** @var list<array{type: MovementType|string, count: int|string, total: int|string|null}> $rows */
+        $rows = $qb->getQuery()->getArrayResult();
+        $split = ['depositCount' => 0, 'depositTotal' => 0, 'transferCount' => 0, 'transferTotal' => 0];
+        foreach ($rows as $row) {
+            $type = $row['type'] instanceof MovementType ? $row['type'] : MovementType::from($row['type']);
+            $kind = MovementType::Deposit === $type ? 'deposit' : 'transfer';
+            $split[$kind.'Count'] += (int) $row['count'];
+            $split[$kind.'Total'] += (int) $row['total'];
+        }
+
+        return $split;
     }
 
     public function movementDates(array $movementIds): array

@@ -13,6 +13,7 @@
 "File type not allowed. Use PDF, JPG, PNG, WEBP or HEIC.": "Formato no permitido. Usa PDF, JPG, PNG, WEBP o HEIC."
 "Invalid amount for the project's currency.": "Monto inválido para la moneda del proyecto."
 "Invalid category.": "Categoría inválida."
+"Invalid movement type.": "Tipo de movimiento inválido."
 "Invalid percentage (2 decimals at most).": "Porcentaje inválido (máximo 2 decimales)."
 "Invalid quantity (3 decimals at most).": "Cantidad inválida (máximo 3 decimales)."
 "Invalid stage.": "Etapa inválida."

@@ -10,6 +10,7 @@ use App\Finance\Application\Command\DrawContingency;
 use App\Finance\Application\Command\RecordDeposit;
 use App\Finance\Application\Query\FinanceQueries;
 use App\Finance\Domain\Model\LedgerAccount;
+use App\Finance\Domain\Model\MovementType;
 use App\Finance\Domain\Model\PaymentMethod;
 use App\Finance\Domain\Repository\LedgerRepository;
 use App\Finance\UI\Http\Input\AllocationInput;
@@ -26,6 +27,7 @@ use App\Planning\Application\Query\PlanQueries;
 use App\Shared\Application\Bus\CommandBus;
 use App\Shared\Application\Bus\NewId;
 use App\Shared\Application\Security\Actor;
+use App\Shared\Domain\Error\InvalidValue;
 use App\Shared\Domain\Error\NotFound;
 use App\Shared\UI\Http\ProjectGuard;
 use App\Shared\UI\Http\ProjectPermission;
@@ -62,19 +64,36 @@ final class FinanceController extends AbstractController
         return $this->json($this->presenter->summary($id));
     }
 
-    /** Deposits, draws, fund assignments and carry-overs (voided ones included), newest first. `q` searches reference and note. */
+    /**
+     * Deposits, draws, fund assignments and carry-overs (voided ones included), newest first. `q` searches reference
+     * and note; `type` keeps some of those types (comma-separated). With the money in against the money moved.
+     */
     #[Route('/api/projects/{id}/movements', name: 'api_finance_movements', requirements: ['id' => '\d+'], methods: ['GET'])]
+    #[OA\Parameter(name: 'type', in: 'query', description: 'Comma-separated: DEPOSIT, CONTINGENCY_DRAW, CARRYOVER, FUND_ASSIGNMENT', schema: new OA\Schema(type: 'string'))]
     #[OA\Response(response: 200, description: 'One page of movements', content: new Model(type: MovementPageOutput::class))]
+    #[OA\Response(response: 422, description: 'validation_failed on "type"', content: new OA\JsonContent(ref: '#/components/schemas/Error'))]
     public function movements(
         int $id,
         #[MapQueryParameter] ?string $q = null,
+        #[MapQueryParameter] ?string $type = null,
         #[MapQueryParameter(options: ['min_range' => 1])] int $page = 1,
         #[MapQueryParameter(options: ['min_range' => 1, 'max_range' => 100])] int $perPage = 50,
     ): JsonResponse {
         $this->guard->require(ProjectPermission::VIEW_FINANCIALS, $id);
-        $result = $this->queries->fundingPage($id, $q, $page, $perPage);
+        $types = [];
+        foreach (null === $type || '' === $type ? [] : explode(',', $type) as $value) {
+            $movementType = MovementType::tryFrom($value);
+            $types[] = null !== $movementType && $movementType->isFunding() ? $movementType : throw InvalidValue::field('type', 'Invalid movement type.');
+        }
+        $result = $this->queries->fundingPage($id, $q, $types, $page, $perPage);
 
-        return $this->json(new MovementPageOutput($this->presenter->movements($id, $result->items), $result->total, $page, $perPage));
+        return $this->json(new MovementPageOutput(
+            $this->presenter->movements($id, $result->items),
+            $result->total,
+            $page,
+            $perPage,
+            $this->presenter->split($id, $this->queries->fundingSplit($id, $q)),
+        ));
     }
 
     #[Route('/api/projects/{id}/deposits', name: 'api_finance_deposit', requirements: ['id' => '\d+'], methods: ['POST'])]

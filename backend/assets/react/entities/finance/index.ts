@@ -15,10 +15,21 @@ export type {
   LedgerAccount,
   LedgerEntry,
   Movement,
+  MovementPage,
+  MovementSplit,
   MovementType,
   PaymentMethod,
   StageFunding,
 } from './api/financeApi';
-export {destinations, entryLabel, isVoidable, movementTone} from './ui/labels';
+export {
+  destinations,
+  entryLabel,
+  flows,
+  isVoidable,
+  MOVEMENT_KIND_TYPES,
+  movementKind,
+  movementTone,
+} from './ui/labels';
+export type {Flow, MovementKind} from './ui/labels';
 /** For component tests only. */
 export {depositFixture, financeFixture} from './testing/financeFixture';

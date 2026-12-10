@@ -25,6 +25,7 @@ use App\Finance\UI\Http\Output\FinancePersonOutput;
 use App\Finance\UI\Http\Output\FinanceTotalsOutput;
 use App\Finance\UI\Http\Output\LedgerEntryOutput;
 use App\Finance\UI\Http\Output\MovementOutput;
+use App\Finance\UI\Http\Output\MovementSplitOutput;
 use App\Finance\UI\Http\Output\PettyCashSummaryOutput;
 use App\Finance\UI\Http\Output\ProjectFundOutput;
 use App\Finance\UI\Http\Output\StageFundingOutput;
@@ -148,6 +149,21 @@ final readonly class FinancePresenter
                 $money($b->in($pc, MovementType::Deposit) + $b->in($pc, MovementType::FundAssignment)),
                 $money($b->balance($pc)),
             ),
+        );
+    }
+
+    /**
+     * @param array{depositCount: int, depositTotal: int, transferCount: int, transferTotal: int} $split minor units
+     */
+    public function split(int $projectId, array $split): MovementSplitOutput
+    {
+        $currency = $this->currencies->of($projectId);
+
+        return new MovementSplitOutput(
+            $split['depositCount'],
+            MinorUnits::toMajor($split['depositTotal'], $currency),
+            $split['transferCount'],
+            MinorUnits::toMajor($split['transferTotal'], $currency),
         );
     }
 
