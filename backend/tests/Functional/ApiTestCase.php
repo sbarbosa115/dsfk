@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional;
 
-use App\Identity\Application\Port\PasswordHasher;
+use App\Identity\Application\Port\LoginLinks;
 use App\Identity\Domain\Model\User;
 use App\Identity\Infrastructure\Security\SecurityUser;
 use App\Project\Domain\Model\Project;
@@ -22,8 +22,6 @@ use Symfony\Component\Filesystem\Filesystem;
  */
 abstract class ApiTestCase extends WebTestCase
 {
-    protected const PASSWORD = 'secret-password';
-
     protected KernelBrowser $client;
     protected EntityManagerInterface $em;
 
@@ -32,6 +30,7 @@ abstract class ApiTestCase extends WebTestCase
         $this->client = static::createClient();
         $this->em = self::service(EntityManagerInterface::class);
         self::service(CacheItemPoolInterface::class, 'cache.rate_limiter')->clear();
+        self::service(CacheItemPoolInterface::class, 'cache.used_login_links')->clear();
     }
 
     protected function tearDown(): void
@@ -60,9 +59,9 @@ abstract class ApiTestCase extends WebTestCase
 
     protected function createUser(string $email, bool $admin = false, bool $active = true, bool $superAdmin = false): User
     {
-        $user = new User($email, ucfirst((string) strstr($email, '@', true)), self::service(PasswordHasher::class)->hash(self::PASSWORD), new \DateTimeImmutable());
+        $user = new User($email, ucfirst((string) strstr($email, '@', true)), new \DateTimeImmutable());
         // Access is changed by someone; in fixtures that is an unsaved super admin.
-        $user->changeAccess(User::firstSuperAdmin('fixtures@example.com', 'Fixtures', '', new \DateTimeImmutable()), admin: $admin || $superAdmin, superAdmin: $superAdmin, active: $active);
+        $user->changeAccess(User::firstSuperAdmin('fixtures@example.com', 'Fixtures', new \DateTimeImmutable()), admin: $admin || $superAdmin, superAdmin: $superAdmin, active: $active);
         $this->em->persist($user);
         $this->em->flush();
 
@@ -82,6 +81,19 @@ abstract class ApiTestCase extends WebTestCase
         $this->em->flush();
 
         return $project;
+    }
+
+    /** A new sign-in link for this user, as the API path that takes it. */
+    protected function loginLink(User $user): string
+    {
+        return '/api'.self::service(LoginLinks::class)->pathFor($user);
+    }
+
+    /** Signs in the way a person does, through the firewall. loginAs() is the shortcut for everything else. */
+    protected function signIn(User $user): void
+    {
+        $this->request('POST', $this->loginLink($user));
+        $this->assertStatus(200);
     }
 
     protected function loginAs(User $user): void

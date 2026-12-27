@@ -367,8 +367,28 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Sign in with email and password (session cookie). Handled by the json_login authenticator. */
+        /**
+         * Ask for a sign-in link by email. The answer is the same whether or not the email has an active account, so it
+         *     does not reveal who has one. Limited per email and address, and per address.
+         */
         post: operations["post_api_login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/login/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign in with the emailed link's parameters (session cookie). Handled by the login_link authenticator. */
+        post: operations["post_api_login_link"];
         delete?: never;
         options?: never;
         head?: never;
@@ -426,22 +446,6 @@ export interface paths {
          *     then redirects here without the parameter; the answer is the new current user.
          */
         post: operations["post_api_impersonate"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/me/password": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["post_api_me_password"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1037,19 +1041,15 @@ export interface components {
             /** @default null */
             note: string | null;
         };
-        ChangePasswordInput: {
+        LoginInput: {
             /** @default  */
-            currentPassword: string;
-            /** @default  */
-            newPassword: string;
+            email: string;
         };
         CreateUserInput: {
             /** @default  */
             email: string;
             /** @default  */
             fullName: string;
-            /** @default  */
-            password: string;
             /** @default false */
             admin: boolean;
             /** @default false */
@@ -1060,8 +1060,6 @@ export interface components {
             email: string | null;
             /** @default null */
             fullName: string | null;
-            /** @default null */
-            password: string | null;
             /** @default null */
             admin: boolean | null;
             /** @default null */
@@ -3057,14 +3055,51 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
-                "application/json": {
-                    email: string;
-                    password: string;
+                "application/json": components["schemas"]["LoginInput"];
+            };
+        };
+        responses: {
+            /** @description If the email has an active account, its link is on the way */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description validation_failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description too_many_attempts */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
         };
+    };
+    post_api_login_link: {
+        parameters: {
+            query: {
+                user: string;
+                expires: string;
+                hash: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description The signed-in user */
             200: {
@@ -3075,7 +3110,7 @@ export interface operations {
                     "application/json": components["schemas"]["CurrentUserOutput"];
                 };
             };
-            /** @description invalid_credentials, account_disabled or too_many_attempts */
+            /** @description invalid_login_link (expired, already used or not valid) or account_disabled */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3193,37 +3228,6 @@ export interface operations {
             };
             /** @description switch_user_not_allowed, or not allowed to view as that user */
             403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    post_api_me_password: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ChangePasswordInput"];
-            };
-        };
-        responses: {
-            /** @description Password changed */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description validation_failed (currentPassword wrong, newPassword too short or unchanged) */
-            422: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -1,7 +1,4 @@
 security:
-    password_hashers:
-        App\Identity\Infrastructure\Security\SecurityUser: 'auto'
-
     providers:
         app_users:
             id: App\Identity\Infrastructure\Security\SecurityUserProvider
@@ -15,10 +12,15 @@ security:
             provider: app_users
             user_checker: App\Identity\Infrastructure\Security\UserChecker
             entry_point: App\Identity\UI\Http\Security\JsonAuthenticationEntryPoint
-            json_login:
-                check_path: api_login
-                username_path: email
-                password_path: password
+            # Sign-in is by emailed link only (RequestLoginLink). A link works once, for 15 minutes, and stops
+            # working if the account changes meanwhile. POST only: opening the link must not use it.
+            login_link:
+                check_route: api_login_link
+                check_post_only: true
+                signature_properties: [id, active]
+                lifetime: 900
+                max_uses: 1
+                used_link_cache: cache.used_login_links
                 success_handler: App\Identity\UI\Http\Security\LoginSuccessHandler
                 failure_handler: App\Identity\UI\Http\Security\LoginFailureHandler
             logout:
@@ -26,19 +28,7 @@ security:
             # "Ver como" for super admins (see ImpersonationVoter and SwitchUserGuardListener).
             switch_user:
                 role: CAN_SWITCH_USER
-            login_throttling:
-                max_attempts: 5
-                interval: '15 minutes'
 
     access_control:
-        - { path: ^/api/login$, roles: PUBLIC_ACCESS }
+        - { path: ^/api/login(/link)?$, roles: PUBLIC_ACCESS }
         - { path: ^/api, roles: ROLE_USER }
-
-when@test:
-    security:
-        password_hashers:
-            App\Identity\Infrastructure\Security\SecurityUser:
-                algorithm: auto
-                cost: 4
-                time_cost: 3
-                memory_cost: 10

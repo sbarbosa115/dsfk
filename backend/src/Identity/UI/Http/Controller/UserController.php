@@ -74,7 +74,7 @@ final class UserController extends AbstractController
     #[OA\Response(response: 422, description: 'validation_failed or email_taken', content: new OA\JsonContent(ref: '#/components/schemas/Error'))]
     public function create(#[CurrentUser] Actor $actor, #[MapRequestPayload] CreateUserInput $input): JsonResponse
     {
-        $id = $this->bus->dispatch(new CreateUser($actor->getId(), $input->email, $input->fullName, $input->password, $input->admin, $input->superAdmin));
+        $id = $this->bus->dispatch(new CreateUser($actor->getId(), $input->email, $input->fullName, $input->admin, $input->superAdmin));
         \assert($id instanceof NewId);
 
         return $this->present($id->value(), Response::HTTP_CREATED);
@@ -87,10 +87,11 @@ final class UserController extends AbstractController
     #[OA\Response(response: 422, description: 'validation_failed, email_taken or cannot_change_own_access', content: new OA\JsonContent(ref: '#/components/schemas/Error'))]
     public function update(int $id, #[CurrentUser] Actor $actor, #[MapRequestPayload] UpdateUserInput $input): JsonResponse
     {
-        $this->bus->dispatch(new UpdateUser($actor->getId(), $id, $input->email, $input->fullName, $input->password, $input->admin, $input->superAdmin, $input->active));
+        $this->bus->dispatch(new UpdateUser($actor->getId(), $id, $input->email, $input->fullName, $input->admin, $input->superAdmin, $input->active));
         $token = $this->tokens->getToken();
         if ($id === $actor->getId() && null !== $token?->getUser()) {
-            // An admin who resets their own password here stays signed in (see AuthController::changePassword).
+            // The session holds the old email and roles; without this, an admin editing their own account would be
+            // signed out by the next request. Their other sessions still end.
             $token->setUser($this->userProvider->refreshUser($token->getUser()));
         }
 

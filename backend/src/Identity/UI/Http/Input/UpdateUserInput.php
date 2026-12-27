@@ -17,8 +17,6 @@ final class UpdateUserInput
         #[Assert\NotBlank(allowNull: true)]
         #[Assert\Length(max: 150)]
         public ?string $fullName = null,
-        #[Assert\Length(min: 8, max: 4096)]
-        public ?string $password = null,
         public ?bool $admin = null,
         public ?bool $superAdmin = null,
         public ?bool $active = null,

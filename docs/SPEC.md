@@ -299,7 +299,7 @@ Still open: hosting details (PHP version, MySQL or MariaDB, SSH access).
   | Stage or category spending crosses a warning threshold (only the highest threshold crossed is sent) | Admins + PM |
   | Caja menor drops below the low-balance % of the last top-up | Admins + PM |
   | Daily digest (`app:alerts:daily`): overdue milestones, pending approvals and reimbursements, unsigned cycles | Admins + PM of each active project |
-- **Audit log.** A Doctrine listener records create, update and delete on planning, money, user and settings entities: who, when, and before/after values (passwords masked). Admins view it at `/audit`, filtered by project and record type.
+- **Audit log.** A Doctrine listener records create, update and delete on planning, money, user and settings entities: who, when, and before/after values. Admins view it at `/audit`, filtered by project and record type.
 - **cPanel cron jobs:**
   - every minute: `php bin/console messenger:consume async --time-limit=50 --memory-limit=128M -q`
   - daily at 07:00: `php bin/console app:alerts:daily -q`

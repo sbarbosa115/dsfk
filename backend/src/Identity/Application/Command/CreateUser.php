@@ -10,7 +10,6 @@ final readonly class CreateUser
         public int $actorId,
         public string $email,
         public string $fullName,
-        public string $password,
         public bool $admin = false,
         public bool $superAdmin = false,
     ) {

@@ -1,1 +1,1 @@
-export {LoginPage} from './ui/LoginPage';
+export {LoginLinkPage, LoginPage} from './ui/LoginPage';

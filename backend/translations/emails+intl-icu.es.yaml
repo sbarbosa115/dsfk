@@ -51,6 +51,12 @@ expense_rejected:
     body: 'Tu gasto “{expense}” por {amount} en {project} fue rechazado:'
     next: 'Corrígelo y vuelve a enviarlo.'
 
+login_link:
+    subject: 'Tu enlace para ingresar'
+    body: 'Usa este botón para entrar a Control de Proyectos. El enlace sirve una sola vez y vence en 15 minutos.'
+    cta: 'Ingresar'
+    ignore: 'Si no pediste entrar, ignora este correo: nadie puede ingresar sin el enlace.'
+
 petty_cash_low:
     subject: 'Caja menor baja: {project}'
     body: 'La caja menor de {project} quedó en {balance}, por debajo del nivel de alerta (la última recarga fue de {lastTopUp}).'

@@ -21,7 +21,7 @@ service's Encore watch:
 docker compose exec -u www-data php bin/console doctrine:database:drop --force
 docker compose exec -u www-data php bin/console doctrine:database:create
 docker compose exec -u www-data php bin/console doctrine:migrations:migrate -n
-docker compose exec -u www-data php bin/console app:create-admin admin@demo.test "Administrador" --generate-password
+docker compose exec -u www-data php bin/console app:create-admin admin@demo.test "Administrador"
 ```
 
 (`make seed` replaces the last command once the demo data exists; see the README.)
@@ -29,16 +29,14 @@ docker compose exec -u www-data php bin/console app:create-admin admin@demo.test
 - `docker compose ps`: every service is up, and `docker compose logs node` ends with "compiled successfully".
 - Open Mailpit next to the app: cases that send email end with "an email arrives".
 - Use one browser profile for the run and nothing else on the app's origin in it: tabs share one session.
-- Dismiss the browser's password manager prompts: they sit on top of the page's buttons.
 
-**Accounts.** Dev only, never reuse these passwords. The admin's password is the one `app:create-admin`
-printed; the others are created by the cases below with `demo1234`.
+**Accounts.** Dev only. Type the email on `/login` and open the link that arrives in Mailpit.
 
 | Role | Sign in with | Lands on |
 |---|---|---|
-| Super admin | `admin@demo.test` / printed password | `/dashboard` |
-| Project Manager | `pm@demo.test` / `demo1234` (created in USR-01) | `/dashboard` once assigned to a project, `/projects` before |
-| Team Lead | `lider@demo.test` / `demo1234` (created in USR-01) | `/projects` |
+| Super admin | `admin@demo.test` | `/dashboard` |
+| Project Manager | `pm@demo.test` (created in USR-01) | `/dashboard` once assigned to a project, `/projects` before |
+| Team Lead | `lider@demo.test` (created in USR-01) | `/projects` |
 
 **On every screen, whatever the case says**, also check:
 
@@ -54,42 +52,40 @@ printed; the others are created by the cases below with `demo1234`.
 
 ## 1. Authentication
 
-**AUTH-01 · Wrong credentials are refused without saying which one is wrong**
-`/login` › email `admin@demo.test`, password `wrong-password` › Ingresar. Then email `nadie@demo.test`, same
-password. **Expected:** both times "Correo o contraseña incorrectos." and the form stays.
+**AUTH-01 · The emailed link signs in once** (in the smoke suite)
+Signed out, open `/help`; on `/login` type `pm@demo.test` › Enviar enlace. **Expected:** "Si pm@demo.test tiene una
+cuenta activa, el enlace va en camino." and an email arrives ("Tu enlace para ingresar"). Its button leads to a page
+that says "Vas a entrar como pm@demo.test."; Ingresar lands on `/help`. Signed out, the same link says "Este enlace ya
+se usó o venció. Pide otro para entrar."
 
-**AUTH-02 · Ingresar needs both fields**
-`/login` with an empty form, then only the email. **Expected:** Ingresar is disabled until both are filled.
+**AUTH-02 · The sign-in does not say who has an account**
+`/login` with an empty form: Enviar enlace is disabled. Then `nadie@demo.test` › Enviar enlace. **Expected:** the same
+message as AUTH-01, and no email arrives.
 
 **AUTH-03 · Sign in and out**
 Sign in as the super admin. **Expected:** the sidebar with "Ver como", the sections Obras (Tablero, Proyectos),
 Administración (Usuarios, Configuración, Auditoría) and Ayuda (Documentación), and in its footer the name,
-"Super administrador", Tema, "Cambiar contraseña" and "Cerrar sesión". "Cerrar sesión" returns to `/login`;
+"Super administrador", Tema and "Cerrar sesión". "Cerrar sesión" returns to `/login`;
 opening `/users` then goes back to `/login`.
 
-**AUTH-04 · Change your own password**
-Sidebar › "Cambiar contraseña" › current `wrong`, new `new-password-1` › Guardar. **Expected:** "La contraseña
-actual no es correcta." under the first field. With the right current password: "Contraseña actualizada.";
-signing out and in with the new password works.
-
-**AUTH-05 · Repeated failures lock the sign-in for a while**
-Run after IMP-02, with `ana@demo.test` (created there): five wrong passwords, then `demo1234`. **Expected:**
-"Demasiados intentos. Intenta de nuevo en unos minutos." The lock lasts 15 minutes, so use an account the
-rest of the run does not need.
+**AUTH-04 · Asking for many links is limited**
+Run after IMP-02, with `ana@demo.test` (created there): ask for six links in a row ("Pedir otro enlace").
+**Expected:** the sixth says "Demasiados intentos. Intenta de nuevo en unos minutos." The limit lasts 15 minutes, so
+use an account the rest of the run does not need.
 
 ## 2. Users (Admin)
 
 **USR-01 · Create users**
-Usuarios › Nuevo usuario › `Laura Gómez`, `pm@demo.test`, `demo1234` › Crear. Again for `Carlos Pérez`,
-`lider@demo.test`, `demo1234`. **Expected:** both rows appear green (Activo in the legend), with no admin badge and "Sin proyectos".
+Usuarios › Nuevo usuario › `Laura Gómez`, `pm@demo.test` › Crear. Again for `Carlos Pérez`,
+`lider@demo.test`. **Expected:** both rows appear green (Activo in the legend), with no admin badge and "Sin proyectos".
 
 **USR-02 · An email belongs to one user, whatever its case**
-Nuevo usuario › any name, `PM@demo.test`, `demo1234` › Crear. **Expected:** "Ya existe un usuario con ese
+Nuevo usuario › any name, `PM@demo.test` › Crear. **Expected:** "Ya existe un usuario con ese
 correo." in the dialog; nothing is created.
 
 **USR-03 · Fields are checked one by one**
-Nuevo usuario › empty name, `not-an-email`, `short` › Crear. **Expected:** "Revisa los campos marcados." and a
-message under each of the three fields.
+Nuevo usuario › empty name, `not-an-email` › Crear. **Expected:** "Revisa los campos marcados." and a
+message under both fields.
 
 **USR-04 · Admins cannot lock themselves out**
 Edit your own row. **Expected:** the dialog has no Acceso options, and the row's on/off button is disabled.
@@ -100,8 +96,8 @@ untick › Guardar: the badge goes.
 
 **USR-06 · Disable a user**
 Carlos Pérez's row › the chevron beside "Editar" › "Desactivar" (the menu's last item) › confirm. **Expected:** "La cuenta de Carlos Pérez quedó
-desactivada."; he leaves the "Solo activos" list and shows greyed under Estado › Inactivo; signing in as
-`lider@demo.test` says "Tu cuenta está desactivada. Contacta al administrador." Turn him back on from his row's
+desactivada."; he leaves the "Solo activos" list and shows greyed under Estado › Inactivo; asking for a link as
+`lider@demo.test` sends no email. Turn him back on from his row's
 menu › "Activar" (no confirmation).
 
 **USR-07 · Only a super admin edits a super admin**
@@ -406,8 +402,7 @@ same figures (Dinero por mes: this month deposited and spent). In Oscuro the bar
 **AUD-01 · Who changed what**
 Super admin › Auditoría. **Expected:** newest first; rows of Gasto, Movimiento de dinero, Ciclo de caja menor…
 with the project; changes made through "Ver como" say "Laura Gómez (vía Administrador)"; Registro › Gasto narrows
-the list; the eye shows each field before and after (e.g. status SUBMITTED → APPROVED). A user's password change
-shows `***`, never the hash.
+the list; the eye shows each field before and after (e.g. status SUBMITTED → APPROVED). 
 
 **AUD-02 · Admins only**
 Laura: no Auditoría in the sidebar, and `/audit` sends her home.
@@ -498,4 +493,3 @@ Smoke (part): `e2e/ui.spec.ts` covers the money headers aligning right; by hand:
 Record an expense of `100.000,50` (Torre Norte › Gastos › Registrar gasto). **Expected:** its row says $ 100.001,
 with "$ 100.000,50" as the tooltip; its Ver gasto and approval dialog say $ 100.000,50; Monto's header and figures
 align right.
-

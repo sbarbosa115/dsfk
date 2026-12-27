@@ -26,7 +26,7 @@ migrate:       ## Run migrations on the dev and test databases
 admin:         ## Create an admin: make admin EMAIL=you@example.com NAME="Your Name"
 	$(DC) exec -it -u www-data php bin/console app:create-admin "$(EMAIL)" "$(NAME)"
 
-seed:          ## Replace the local database with demo data (every password: demo1234). Dev only.
+seed:          ## Replace the local database with demo data (accounts: *@demo.test). Dev only.
 	$(PHP) bin/console doctrine:database:drop --force --if-exists
 	$(PHP) bin/console doctrine:database:create
 	$(PHP) bin/console doctrine:migrations:migrate -n

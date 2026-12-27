@@ -1664,29 +1664,78 @@
                 "tags": [
                     "Auth"
                 ],
-                "summary": "Sign in with email and password (session cookie). Handled by the json_login authenticator.",
+                "summary": "Ask for a sign-in link by email. The answer is the same whether or not the email has an active account, so it\ndoes not reveal who has one. Limited per email and address, and per address.",
                 "operationId": "post_api_login",
                 "requestBody": {
+                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
-                                "required": [
-                                    "email",
-                                    "password"
-                                ],
-                                "properties": {
-                                    "email": {
-                                        "type": "string"
-                                    },
-                                    "password": {
-                                        "type": "string"
-                                    }
-                                },
-                                "type": "object"
+                                "$ref": "#/components/schemas/LoginInput"
                             }
                         }
                     }
                 },
+                "responses": {
+                    "204": {
+                        "description": "If the email has an active account, its link is on the way"
+                    },
+                    "422": {
+                        "description": "validation_failed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "too_many_attempts",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/login/link": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Sign in with the emailed link's parameters (session cookie). Handled by the login_link authenticator.",
+                "operationId": "post_api_login_link",
+                "parameters": [
+                    {
+                        "name": "user",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "expires",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "hash",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "The signed-in user",
@@ -1699,7 +1748,7 @@
                         }
                     },
                     "401": {
-                        "description": "invalid_credentials, account_disabled or too_many_attempts",
+                        "description": "invalid_login_link (expired, already used or not valid) or account_disabled",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -1816,39 +1865,6 @@
                     },
                     "403": {
                         "description": "switch_user_not_allowed, or not allowed to view as that user",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Error"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/me/password": {
-            "post": {
-                "tags": [
-                    "Auth"
-                ],
-                "operationId": "post_api_me_password",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/ChangePasswordInput"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "204": {
-                        "description": "Password changed"
-                    },
-                    "422": {
-                        "description": "validation_failed (currentPassword wrong, newPassword too short or unchanged)",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3936,17 +3952,12 @@
                 },
                 "type": "object"
             },
-            "ChangePasswordInput": {
+            "LoginInput": {
                 "properties": {
-                    "currentPassword": {
-                        "type": "string",
-                        "default": ""
-                    },
-                    "newPassword": {
+                    "email": {
                         "type": "string",
                         "default": "",
-                        "maxLength": 4096,
-                        "minLength": 8
+                        "maxLength": 180
                     }
                 },
                 "type": "object"
@@ -3962,12 +3973,6 @@
                         "type": "string",
                         "default": "",
                         "maxLength": 150
-                    },
-                    "password": {
-                        "type": "string",
-                        "default": "",
-                        "maxLength": 4096,
-                        "minLength": 8
                     },
                     "admin": {
                         "type": "boolean",
@@ -3993,13 +3998,6 @@
                         "nullable": true,
                         "default": null,
                         "maxLength": 150
-                    },
-                    "password": {
-                        "type": "string",
-                        "nullable": true,
-                        "default": null,
-                        "maxLength": 4096,
-                        "minLength": 8
                     },
                     "admin": {
                         "type": "boolean",

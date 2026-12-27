@@ -89,7 +89,11 @@ prints the cron jobs that are still missing (section 2).
 ```bash
 cd ~/dsfk/backend && /opt/cpanel/ea-php86/root/usr/bin/php bin/console app:create-admin you@lentti.shop "Your Name"
 ```
-Log in and change the password (*Cambiar contraseña*, in the sidebar).
+People sign in with a link sent to their email, so use a real mailbox. If email is not working yet, print a link
+(it works once, for 15 minutes):
+```bash
+/opt/cpanel/ea-php86/root/usr/bin/php bin/console app:login-link you@lentti.shop
+```
 
 ### 1.8 HTTPS
 *SSL/TLS Status* → run AutoSSL for `omaha.lentti.shop`. Once `https://` works, uncomment the two "Force HTTPS"
@@ -148,6 +152,14 @@ not show up, restart PHP from cPanel (OPcache).
 loaded then, so new buttons do not appear in it. Reload it with Ctrl+Shift+R, or sign out and in again; tell the
 people who had the app open to do the same.
 
+### Before deploying the sign-in by email (once)
+
+This release removes passwords. Check these first, or people are locked out:
+1. **Usuarios**: every active user has a real email they can read. Correct the made-up ones.
+2. Emails arrive: `MAILER_DSN` and `APP_URL` in `backend/.env.local` are right and the `messenger:consume` cron runs.
+
+People already signed in stay signed in.
+
 ### Moving a server from PHP 8.4 to 8.6 (once)
 
 Symfony 8.2 is installed for PHP 8.6 only, so switch PHP **before** running the update script:
@@ -202,6 +214,7 @@ delete it with `~/dsfk-src` and `~/dsfk-build`.
 | Blank page or error 500 | `~/dsfk/backend/var/log/prod-<date>.log`, and the domain's PHP version in *MultiPHP Manager* |
 | 404 on every page but `/` | The front-controller block is missing from `backend/public/.htaccess`: run the script (it appends it) |
 | 403, or the site shows a folder listing | The Document Root must be `dsfk/backend/public` |
+| Nobody can sign in: the link does not arrive | `bin/console app:login-link <email>` prints one to get in meanwhile. Then the next row |
 | Emails never arrive | Is the `messenger:consume` cron there (the script warns if not)? Is `MAILER_DSN` correct? Check `messenger:failed:show` and `backend/var/log/worker.log` |
 | A new button or screen is missing after a deploy | The open tab still runs the old screens: reload with Ctrl+Shift+R, or sign out and in. Check the build has it: `grep -l "<a text of the new screen>" backend/public/build/*.js` |
 | Login works, then you're logged out immediately | `backend/var/sessions` must be writable: run the script, then `bin/console app:doctor` |

@@ -63,9 +63,10 @@ Symfony roles: `ROLE_USER`, `ROLE_ADMIN`, `ROLE_SUPER_ADMIN`.
 
 **Accounts.**
 
-- Session-cookie login by email and password; 5 failed attempts per 15 minutes are throttled.
+- Session-cookie login with a link sent by email (one use, 15 minutes), no passwords; asking for links is throttled
+  (5 per 15 minutes). The answer never says whether an email has an account.
 - Disabled users cannot log in. Emails are unique and stored lowercase.
-- Users change their own password. An Admin cannot remove their own admin access or disable themselves.
+- An Admin cannot remove their own admin access or disable themselves.
 - Only a super admin can grant or revoke super admin.
 
 **Impersonation ("Ver como").** Permanent feature, used for manual testing.
@@ -79,7 +80,7 @@ Symfony roles: `ROLE_USER`, `ROLE_ADMIN`, `ROLE_SUPER_ADMIN`.
 
 | Entity | Key fields | Notes |
 | --- | --- | --- |
-| User | email, fullName, password, admin, superAdmin, active | Global. |
+| User | email, fullName, admin, superAdmin, active | Global. |
 | Project | name, description, currency, status, plannedStart, plannedEnd | Status `DRAFT → ACTIVE → COMPLETED → ARCHIVED`. Currency fixed at creation (default from settings). |
 | ProjectMember | project, user, role | Role `PROJECT_MANAGER` or `TEAM_LEAD`. |
 | Stage | name, position, status, planned/actual start and end | Ordered. Status `PENDING → IN_PROGRESS → COMPLETED`. |
@@ -95,7 +96,7 @@ Symfony roles: `ROLE_USER`, `ROLE_ADMIN`, `ROLE_SUPER_ADMIN`.
 | Reimbursement | project, movement, method, reference, expenses | Pays back one or more Team Lead expenses. |
 | PettyCashCycle | number, status, openingBalance, closingBalance, closedBy, signedOffBy | Status `OPEN → CLOSED → SIGNED_OFF`. |
 | Attachment | project, movement or expense, storedName, originalName, mimeType, size, uploadedBy | Deposit proofs and expense receipts. |
-| AuditLog | projectId, user, action, entityType, entityId, changes | Before/after values, passwords masked. |
+| AuditLog | projectId, user, action, entityType, entityId, changes | Before/after values. |
 | Setting | key, value | Global key-value settings. |
 
 **Money.** Stored as `BIGINT` minor units, handled with `brick/money`. Never floats.
@@ -230,7 +231,7 @@ Spanish HTML emails, buffered during the request and sent only if it succeeds, v
 
 ### 4.11 Audit log
 A Doctrine listener records create, update and delete on planning, money, user and settings entities:
-who, when, before/after values (passwords masked). Admins browse it at `/audit`, filtered by project
+who, when, before/after values. Admins browse it at `/audit`, filtered by project
 and record type.
 
 ### 4.12 Help center
@@ -257,7 +258,7 @@ Any non-`/api` GET is served the React SPA.
 
 | Area | Endpoints |
 | --- | --- |
-| Auth | `POST /login`, `POST /logout`, `GET /me`, `POST /me/password`, `POST /impersonate?_switch_user=<email\|_exit>` |
+| Auth | `POST /login`, `POST /logout`, `POST /login/link`, `GET /me`, `POST /impersonate?_switch_user=<email\|_exit>` |
 | Users (Admin) | `GET /users`, `POST /users`, `PATCH /users/{id}` |
 | Settings (Admin) | `GET /settings`, `PUT /settings` |
 | Projects | `GET/POST /projects`, `GET/PATCH /projects/{id}`, `POST /projects/{id}/members`, `DELETE /projects/{id}/members/{memberId}` |
@@ -269,7 +270,7 @@ Any non-`/api` GET is served the React SPA.
 | Caja menor | `GET /projects/{id}/petty-cash`, `POST /projects/{id}/petty-cash/close`, `GET /petty-cash-cycles/{id}`, `POST /petty-cash-cycles/{id}/sign-off` |
 | Monitoring | `GET /dashboard`, `GET /projects/{id}/dashboard`, `GET /audit` |
 
-**Frontend routes:** `/login`, `/dashboard`, `/projects`, `/projects/:id` (tabs: plan, finance,
+**Frontend routes:** `/login`, `/login/link`, `/dashboard`, `/projects`, `/projects/:id` (tabs: plan, finance,
 expenses, caja menor, dashboard), `/help`, `/help/:topicId`, and Admin-only `/users`, `/settings`, `/audit`.
 
 ## 7. Non-functional requirements
@@ -292,14 +293,14 @@ expenses, caja menor, dashboard), `/help`, `/help/:topicId`, and Admin-only `/us
 
 - **Local:** Docker Compose with `php` (Apache + mod_php, like cPanel), `mysql` 8.0, `node` 22 (Encore watch),
   `worker` (Messenger) and `mailpit`. `make up | install | migrate | admin | seed | test | build`. `make seed` loads three demo
-  projects and demo accounts (password `demo1234`).
+  projects and demo accounts.
 - **Production (cPanel):** the app is a git clone (`~/dsfk`, document root `backend/public`, settings in
   `backend/.env.local`). `deploy/cpanel-update.sh` pulls `--ff-only`, installs `vendor/` without dev packages,
   builds the frontend, checks `serverVersion` against the database server, dumps the database before any pending
   migration, keeps its rules in the document root's `.htaccess` beside cPanel's, and runs `app:doctor`.
 - **Cron:** every minute `messenger:consume async --time-limit=55` under `flock`; daily 07:00 `app:alerts:daily`;
   daily 02:30 `backup.sh` (database + `var/uploads`, 14 days kept).
-- **Commands:** `app:create-admin` (first admin = super admin), `app:alerts:daily`, `app:doctor`
+- **Commands:** `app:create-admin` (first admin = super admin), `app:login-link` (prints a sign-in link), `app:alerts:daily`, `app:doctor`
   (checks PHP version, extensions, env, writable folders, frontend build, DB connection and migrations).
 - Rollback = `git reset --hard <previous>` and `SKIP_PULL=1 ./deploy/cpanel-update.sh` (the script prints it); migrations
   are not reverted, so restore the pre-migration dump if one ran.

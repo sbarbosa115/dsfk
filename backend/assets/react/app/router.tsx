@@ -1,6 +1,6 @@
 import {lazy} from 'react';
 import {createBrowserRouter} from 'react-router';
-import {LoginPage} from '@/pages/login';
+import {LoginLinkPage, LoginPage} from '@/pages/login';
 import {AppShell} from '@/widgets/app-shell';
 import {HomeRedirect, RequireAdmin, RequireSession} from './guards';
 
@@ -37,6 +37,7 @@ const NotFoundPage = lazy(() =>
 
 export const router = createBrowserRouter([
   {path: '/login', element: <LoginPage />},
+  {path: '/login/link', element: <LoginLinkPage />},
   {
     element: <RequireSession />,
     children: [

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prepares this checkout's Docker stack for a smoke run (backend/e2e/smoke.sh calls it): the database reset to the
-# demo seed (the same as `make seed`; every password demo1234), no sign-in limit already used, an empty mail
+# demo seed (the same as `make seed`), no sign-in limit already used, an empty mail
 # catcher. Run from anywhere inside the repository.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -12,6 +12,10 @@ console doctrine:database:drop --force --if-exists -q
 console doctrine:database:create -q
 console doctrine:migrations:migrate -n -q
 console doctrine:fixtures:load --append -n -q
+
+echo "· mail catcher and worker (signing in needs its emails; it starts over on the new database)"
+docker compose up -d mailpit > /dev/null 2>&1
+docker compose up -d --force-recreate worker > /dev/null 2>&1
 
 echo "· cache, rate limits, mail catcher, saved sessions"
 console cache:clear -q

@@ -15,8 +15,9 @@ framework:
         #app: cache.adapter.apcu
 
         # Namespaced pools use the above "app" backend by default
-        #pools:
-            #my.dedicated.cache: null
+        pools:
+            # Which sign-in links were used (security.yaml), until they expire.
+            cache.used_login_links: ~
 
 when@test:
     framework:
@@ -26,4 +27,7 @@ when@test:
                 # Login throttling must survive the kernel reboot between two requests of one test; ApiTestCase
                 # clears it before every test so state never leaks between tests.
                 cache.rate_limiter:
+                    adapter: cache.adapter.filesystem
+                # The same for which links were used.
+                cache.used_login_links:
                     adapter: cache.adapter.filesystem

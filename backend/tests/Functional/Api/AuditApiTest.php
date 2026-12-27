@@ -21,12 +21,12 @@ final class AuditApiTest extends ApiTestCase
         $this->pm = $this->createUser('pm@example.com');
     }
 
-    public function testChangesAreRecordedWithWhoMadeThemAndThePasswordNever(): void
+    public function testChangesAreRecordedWithWhoMadeThem(): void
     {
         $this->loginAs($this->admin);
         $project = $this->json('POST', '/api/projects', ['name' => 'Torre']);
         $this->json('PATCH', '/api/projects/'.$project['id'], ['name' => 'Torre Norte']);
-        $this->json('PATCH', '/api/users/'.$this->pm->getId(), ['password' => 'another-password-1']);
+        $this->json('PATCH', '/api/users/'.$this->pm->getId(), ['fullName' => 'Pedro Gómez']);
 
         $page = $this->json('GET', '/api/audit');
         $this->assertStatus(200);
@@ -35,7 +35,7 @@ final class AuditApiTest extends ApiTestCase
         self::assertSame('Admin', $rename['user']);
         self::assertSame('Torre Norte', $rename['projectName']);
         self::assertSame($project['id'], $rename['projectId']);
-        self::assertSame(['***', '***'], $this->find($page['items'], 'User', 'update')['changes']['password']);
+        self::assertSame(['fullName' => ['Pm', 'Pedro Gómez']], $this->find($page['items'], 'User', 'update')['changes']);
         self::assertContains('Project', $page['entityTypes']);
 
         $filtered = $this->json('GET', '/api/audit?entityType=User');

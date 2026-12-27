@@ -37,7 +37,7 @@ make up                 # php/apache :18081, mysql :13306, mailpit :18025, worke
 make install
 make migrate
 make admin EMAIL=admin@example.com NAME="Administrador"
-make seed               # or: replace the database with three demo projects (admin@demo.test and the rest, all demo1234)
+make seed               # or: replace the database with three demo projects (admin@demo.test and the rest)
 ```
 
 Ports are overridable so the stack can sit next to other Docker projects (another worktree, say): set
@@ -45,7 +45,8 @@ Ports are overridable so the stack can sit next to other Docker projects (anothe
 
 - The app: http://localhost:18081. The `node` service rebuilds the UI on every save (`docker compose logs node`);
   reload the page to see it. `make build` makes the production build.
-- Captured emails: http://localhost:18025
+- Captured emails: http://localhost:18025. **Signing in needs them**: type an email on `/login`, then open the link
+  in the email. Without the worker or the mail catcher, `bin/console app:login-link admin@demo.test` prints one.
 - User help: the Documentación page (`/help`, `pages/help`), with screenshots taken from the demo data.
 
 ## Quality
@@ -73,13 +74,13 @@ endpoint. The full contract is `backend/assets/react/shared/api/openapi.json` (`
 
 | Endpoint | Who | Answers | Errors |
 |---|---|---|---|
-| `POST /login` `{email, password}` | anyone | 200 current user | 401 `invalid_credentials`, `account_disabled`, `too_many_attempts` (5 per 15 min) |
+| `POST /login` `{email}` | anyone | 204 always; an active account gets a sign-in link by email | 422 `validation_failed`, 429 `too_many_attempts` (5 per email and address, 25 per address, in 15 min) |
+| `POST /login/link?user=&expires=&hash=` (the link's parameters) | anyone | 200 current user | 401 `invalid_login_link` (expired after 15 min, used, not valid) |
 | `POST /logout` | signed in | 204 | |
 | `GET /me` | signed in | current user: memberships, `impersonator`, `canImpersonate` | 401 `authentication_required` |
-| `POST /me/password` `{currentPassword, newPassword}` | signed in | 204, session kept | 422 `validation_failed` |
 | `POST /impersonate?_switch_user=<email\|_exit>` | super admin, `IMPERSONATION_ENABLED` | 302 → `GET /impersonate` (current user) | 403 `switch_user_not_allowed` (GET or no CSRF header), 403 (target not allowed) |
 | `GET /users?q=&status=active\|inactive\|all` | admin | page of users by name, with project roles | 403 |
-| `POST /users` `{email, fullName, password, admin, superAdmin}` | admin | 201 user | 403 `super_admin_required`, 422 `email_taken`, `validation_failed` |
+| `POST /users` `{email, fullName, admin, superAdmin}` | admin | 201 user | 403 `super_admin_required`, 422 `email_taken`, `validation_failed` |
 | `PATCH /users/{id}` (fields sent change) | admin | 200 user | 403 `super_admin_required`, 404 `user_not_found`, 422 `email_taken`, `cannot_change_own_access`, `validation_failed` |
 | `GET /projects?q=&status=` | signed in | page of projects, newest first: admins all, others their own; each with `myRole` and members | 4xx on an unknown status |
 | `POST /projects` `{name, description?, currency?, status?, plannedStart?, plannedEnd?}` | admin | 201 project (currency defaults to Settings) | 403, 422 `validation_failed` |
@@ -130,8 +131,11 @@ endpoint. The full contract is `backend/assets/react/shared/api/openapi.json` (`
   key and index, so `doctrine:migrations:diff` stays empty.
 - **Ids are auto-increment and handlers never flush,** so a create handler returns a `NewId`, read after the
   command bus has committed.
-- **Only a super admin edits a super admin** (any field): otherwise an ordinary admin could reset a super
-  admin's password and sign in as them.
+- **Only a super admin edits a super admin** (any field): otherwise an ordinary admin could point a super
+  admin's email at their own mailbox and sign in as them.
+- **People sign in with an emailed link, no passwords** (PRD `docs/pdr/prd-magic-link.md`). Links are Symfony's signed
+  login links: one use, 15 minutes. The `user.password` column is unused; it stays until a later migration drops it,
+  so rolling back this release still finds the old hashes.
 - **Outside a project is 404, not 403.** `ProjectGuard` answers every project-scoped endpoint: someone who is
   not in the project cannot tell it exists; a member whose role does not allow the action gets 403.
 - **A project's budget row is created lazily** the first time its plan is written (projects are created in the
@@ -160,7 +164,6 @@ endpoint. The full contract is `backend/assets/react/shared/api/openapi.json` (`
   transaction; the endpoint answers with the funding summary.
 - **The audit trail records every `Audited` entity** (a Shared interface each says its project through) in the
   change's own transaction; while an Admin uses "Ver como", entries name both ("Laura Gómez (vía Administrador)").
-  Passwords are masked.
 - **Emails follow domain events.** The Notification context handles the other contexts' events after their
   command commits and queues templated emails on Messenger (the cron consumer sends them); a failing handler is
   logged and never turns a saved change into an error. `app:alerts:daily` sends the daily digest.
@@ -198,8 +201,6 @@ endpoint. The full contract is `backend/assets/react/shared/api/openapi.json` (`
 - Project fund (PRD `docs/pdr/prd-project-fund.md`): an assignment has no category earmark; money cannot be moved
   by hand from a stage back to the fund, from the fund to the contingency, or between two stages (assigning from
   the fund covers these); old leftovers in the contingency are not migrated.
-- `app:create-admin` asks for the password interactively or prints a generated one; there is no
-  non-interactive `--password` option.
 
 ## Deployment
 

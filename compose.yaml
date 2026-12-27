@@ -90,8 +90,12 @@ services:
     environment:
       HOME: /tmp
       E2E_BASE_URL: "http://php"
+      # Signing in takes the link the worker emails.
+      E2E_MAILPIT_URL: "http://mailpit:8025"
     depends_on:
       - php
+      - worker
+      - mailpit
 
   mailpit:
     image: axllent/mailpit

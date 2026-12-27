@@ -44,12 +44,11 @@ use Psr\Clock\ClockInterface;
 /**
  * Demo data for trying the app locally (`make seed`, dev only): three projects at different points of their life,
  * so every screen has something to show and every role something to do. Everything goes through the same commands
- * the API sends, so the data follows the same rules. Every account's password is `demo1234`.
+ * the API sends, so the data follows the same rules. Sign in with any of the accounts' emails; the link
+ * arrives in Mailpit.
  */
 final class DemoFixtures extends Fixture
 {
-    public const PASSWORD = 'demo1234';
-
     private \DateTimeImmutable $today;
 
     public function __construct(private readonly CommandBus $bus, private readonly PlanRepository $plans, ClockInterface $clock)
@@ -59,12 +58,12 @@ final class DemoFixtures extends Fixture
 
     public function load(ObjectManager $manager): void
     {
-        $admin = $this->id(new CreateFirstSuperAdmin('admin@demo.test', 'Sofía Restrepo', self::PASSWORD));
-        $this->id(new CreateUser($admin, 'admin2@demo.test', 'Julián Mesa', self::PASSWORD, admin: true));
-        $pm = $this->id(new CreateUser($admin, 'pm@demo.test', 'Laura Gómez', self::PASSWORD));
-        $pm2 = $this->id(new CreateUser($admin, 'pm2@demo.test', 'Andrés Beltrán', self::PASSWORD));
-        $lead = $this->id(new CreateUser($admin, 'lider@demo.test', 'Carlos Ruiz', self::PASSWORD));
-        $lead2 = $this->id(new CreateUser($admin, 'lider2@demo.test', 'Ana Torres', self::PASSWORD));
+        $admin = $this->id(new CreateFirstSuperAdmin('admin@demo.test', 'Sofía Restrepo'));
+        $this->id(new CreateUser($admin, 'admin2@demo.test', 'Julián Mesa', admin: true));
+        $pm = $this->id(new CreateUser($admin, 'pm@demo.test', 'Laura Gómez'));
+        $pm2 = $this->id(new CreateUser($admin, 'pm2@demo.test', 'Andrés Beltrán'));
+        $lead = $this->id(new CreateUser($admin, 'lider@demo.test', 'Carlos Ruiz'));
+        $lead2 = $this->id(new CreateUser($admin, 'lider2@demo.test', 'Ana Torres'));
 
         $this->torreNorte($admin, $pm, $lead, $lead2);
         $this->casaCampestre($admin, $pm2, $lead2);

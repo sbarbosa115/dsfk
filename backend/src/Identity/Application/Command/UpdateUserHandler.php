@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Identity\Application\Command;
 
-use App\Identity\Application\Port\PasswordHasher;
 use App\Identity\Domain\Model\User;
 use App\Identity\Domain\Repository\UserRepository;
 use App\Shared\Application\Bus\CommandHandler;
@@ -12,7 +11,7 @@ use App\Shared\Domain\Error\InvalidValue;
 
 final readonly class UpdateUserHandler implements CommandHandler
 {
-    public function __construct(private UserRepository $users, private PasswordHasher $hasher)
+    public function __construct(private UserRepository $users)
     {
     }
 
@@ -30,9 +29,6 @@ final readonly class UpdateUserHandler implements CommandHandler
         }
         if (null !== $command->fullName) {
             $user->rename($command->fullName);
-        }
-        if (null !== $command->password) {
-            $user->changePassword($this->hasher->hash($command->password));
         }
         $user->changeAccess($actor, $command->admin, $command->superAdmin, $command->active);
     }

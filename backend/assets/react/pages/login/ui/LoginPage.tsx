@@ -1,12 +1,30 @@
-import {Navigate} from 'react-router';
+import {type ReactNode} from 'react';
 import {useSession} from '@/entities/session';
-import {LoginForm} from '@/features/auth-login';
+import {ConfirmLogin, LoginForm, SignedInRedirect} from '@/features/auth-login';
 import {t} from '@/shared/i18n';
 
+/** /login: asks for the email. */
 export function LoginPage() {
+  return (
+    <AuthCard>
+      <LoginForm />
+    </AuthCard>
+  );
+}
+
+/** /login/link: where the emailed link leads. */
+export function LoginLinkPage() {
+  return (
+    <AuthCard>
+      <ConfirmLogin />
+    </AuthCard>
+  );
+}
+
+function AuthCard({children}: {children: ReactNode}) {
   const {user} = useSession();
   if (user) {
-    return <Navigate to="/" replace />;
+    return <SignedInRedirect />;
   }
 
   return (
@@ -17,7 +35,7 @@ export function LoginPage() {
           <p className="muted small">{t('app.tagline')}</p>
         </div>
         <h1>{t('login.title')}</h1>
-        <LoginForm />
+        {children}
       </div>
     </div>
   );

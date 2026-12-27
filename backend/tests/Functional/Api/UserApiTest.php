@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Api;
 
+use App\Identity\Domain\Model\User;
 use App\Tests\Functional\ApiTestCase;
 
 final class UserApiTest extends ApiTestCase
@@ -15,7 +16,7 @@ final class UserApiTest extends ApiTestCase
 
         $this->request('GET', '/api/users');
         $this->assertStatus(403);
-        $this->request('POST', '/api/users', ['email' => 'x@example.com', 'fullName' => 'X', 'password' => 'password123']);
+        $this->request('POST', '/api/users', ['email' => 'x@example.com', 'fullName' => 'X']);
         $this->assertStatus(403);
         $this->request('PATCH', '/api/users/'.$pm->getId(), ['admin' => true]);
         $this->assertStatus(403);
@@ -25,17 +26,15 @@ final class UserApiTest extends ApiTestCase
     {
         $this->loginAs($this->createUser('admin@example.com', admin: true));
 
-        $data = $this->json('POST', '/api/users', ['email' => 'Lead@Example.com', 'fullName' => 'Carlos Pérez', 'password' => 'another-password']);
+        $data = $this->json('POST', '/api/users', ['email' => 'Lead@Example.com', 'fullName' => 'Carlos Pérez']);
 
         $this->assertStatus(201);
         self::assertSame('lead@example.com', $data['email']);
         self::assertSame('Carlos Pérez', $data['fullName']);
         self::assertTrue($data['active']);
-        self::assertArrayNotHasKey('password', $data);
 
         $this->client->restart();
-        $this->request('POST', '/api/login', ['email' => 'lead@example.com', 'password' => 'another-password']);
-        $this->assertStatus(200);
+        $this->signIn($this->em->getRepository(User::class)->findOneBy(['email' => 'lead@example.com']) ?? self::fail('not saved'));
     }
 
     public function testTheListIsAPageSortedByNameWithProjectRoles(): void
@@ -68,11 +67,11 @@ final class UserApiTest extends ApiTestCase
     {
         $this->loginAs($this->createUser('admin@example.com', admin: true));
 
-        $data = $this->json('POST', '/api/users', ['email' => 'not-an-email', 'fullName' => '', 'password' => 'short']);
+        $data = $this->json('POST', '/api/users', ['email' => 'not-an-email', 'fullName' => '']);
 
         $this->assertStatus(422);
         self::assertSame('validation_failed', $data['error']);
-        self::assertEqualsCanonicalizing(['email', 'fullName', 'password'], array_keys($data['violations']));
+        self::assertEqualsCanonicalizing(['email', 'fullName'], array_keys($data['violations']));
     }
 
     public function testAnEmailBelongsToOneUserWhateverItsCase(): void
@@ -81,7 +80,7 @@ final class UserApiTest extends ApiTestCase
         $pm = $this->createUser('pm@example.com');
         $lead = $this->createUser('lead@example.com');
 
-        $this->request('POST', '/api/users', ['email' => 'PM@example.com', 'fullName' => 'Otro', 'password' => 'long-password']);
+        $this->request('POST', '/api/users', ['email' => 'PM@example.com', 'fullName' => 'Otro']);
         $this->assertError(422, 'email_taken');
 
         $this->request('PATCH', '/api/users/'.$lead->getId(), ['email' => 'pm@EXAMPLE.com']);
@@ -91,18 +90,25 @@ final class UserApiTest extends ApiTestCase
         $this->assertStatus(200);
     }
 
-    public function testAnAdminEditsAUserAndResetsTheirPassword(): void
+    public function testAnAdminEditsAUserWhoseEmailChangeEndsTheirSessions(): void
     {
-        $this->loginAs($this->createUser('admin@example.com', admin: true));
+        $admin = $this->createUser('admin@example.com', admin: true);
         $pm = $this->createUser('pm@example.com');
+        $this->signIn($pm);
+        $pmCookies = $this->client->getCookieJar()->all();
+        $this->client->restart();
+        $this->loginAs($admin);
 
-        $data = $this->json('PATCH', '/api/users/'.$pm->getId(), ['fullName' => 'Pedro Gómez', 'password' => 'reset-password']);
+        $data = $this->json('PATCH', '/api/users/'.$pm->getId(), ['fullName' => 'Pedro Gómez', 'email' => 'pedro@example.com']);
 
         $this->assertStatus(200);
         self::assertSame('Pedro Gómez', $data['fullName']);
         $this->client->restart();
-        $this->request('POST', '/api/login', ['email' => 'pm@example.com', 'password' => 'reset-password']);
-        $this->assertStatus(200);
+        foreach ($pmCookies as $cookie) {
+            $this->client->getCookieJar()->set($cookie);
+        }
+        $this->request('GET', '/api/me');
+        $this->assertStatus(401);
     }
 
     public function testAnAdminDisablesAUserButNotThemselves(): void
@@ -131,7 +137,7 @@ final class UserApiTest extends ApiTestCase
         $this->assertError(403, 'super_admin_required');
         $this->request('PATCH', '/api/users/'.$admin->getId(), ['superAdmin' => true]);
         $this->assertError(403, 'super_admin_required');
-        $this->request('POST', '/api/users', ['email' => 'new@example.com', 'fullName' => 'New', 'password' => 'password123', 'superAdmin' => true]);
+        $this->request('POST', '/api/users', ['email' => 'new@example.com', 'fullName' => 'New', 'superAdmin' => true]);
         $this->assertError(403, 'super_admin_required');
 
         $this->loginAs($this->createUser('root@example.com', superAdmin: true));
@@ -155,21 +161,16 @@ final class UserApiTest extends ApiTestCase
         $root = $this->createUser('root@example.com', superAdmin: true);
         $this->loginAs($this->createUser('admin@example.com', admin: true));
 
-        foreach ([['password' => 'taken-over-123'], ['email' => 'mine@example.com'], ['fullName' => 'X'], ['active' => false]] as $change) {
+        foreach ([['email' => 'mine@example.com'], ['fullName' => 'X'], ['active' => false]] as $change) {
             $this->request('PATCH', '/api/users/'.$root->getId(), $change);
             $this->assertError(403, 'super_admin_required');
         }
-
-        $this->client->restart();
-        $this->request('POST', '/api/login', ['email' => 'root@example.com', 'password' => self::PASSWORD]);
-        $this->assertStatus(200);
     }
 
     public function testDisablingAUserEndsTheirOpenSession(): void
     {
         $pm = $this->createUser('pm@example.com');
-        $this->request('POST', '/api/login', ['email' => 'pm@example.com', 'password' => self::PASSWORD]);
-        $this->assertStatus(200);
+        $this->signIn($pm);
 
         $admin = $this->createUser('admin@example.com', admin: true);
         $pm->changeAccess($admin, active: false);
@@ -179,12 +180,12 @@ final class UserApiTest extends ApiTestCase
         $this->assertStatus(401);
     }
 
-    public function testAnAdminResettingTheirOwnPasswordStaysSignedIn(): void
+    public function testAnAdminChangingTheirOwnEmailStaysSignedIn(): void
     {
         $admin = $this->createUser('admin@example.com', admin: true);
-        $this->request('POST', '/api/login', ['email' => 'admin@example.com', 'password' => self::PASSWORD]);
+        $this->signIn($admin);
 
-        $this->request('PATCH', '/api/users/'.$admin->getId(), ['password' => 'another-password']);
+        $this->request('PATCH', '/api/users/'.$admin->getId(), ['email' => 'boss@example.com']);
         $this->assertStatus(200);
 
         $this->request('GET', '/api/users');

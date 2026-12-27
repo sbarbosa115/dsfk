@@ -110,11 +110,11 @@ final class UserTest extends TestCase
 
     private function user(string $email = 'pm@example.com'): User
     {
-        return new User($email, 'Ana Pérez', 'hash', new \DateTimeImmutable('2026-09-01'));
+        return new User($email, 'Ana Pérez', new \DateTimeImmutable('2026-09-01'));
     }
 
     private function superAdmin(string $email = 'root@example.com'): User
     {
-        return User::firstSuperAdmin($email, 'Root', 'hash', new \DateTimeImmutable('2026-09-01'));
+        return User::firstSuperAdmin($email, 'Root', new \DateTimeImmutable('2026-09-01'));
     }
 }

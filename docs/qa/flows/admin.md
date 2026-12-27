@@ -21,8 +21,8 @@ States: loading "Cargando…" · empty with filters: "Ningún usuario coincide c
 
 | Action | Who | Result |
 |---|---|---|
-| Nuevo usuario | Admin | Modal **Nuevo usuario**: Nombre completo, Correo electrónico, Contraseña (hint "Mínimo 8 caracteres. Compártela con la persona para su primer ingreso."), Acceso: checkbox "Administrador" (hint explains), and for a super admin "Super administrador: Además puede usar "Ver como"…". Submit "Crear" → `POST /api/users`. |
-| Editar (pencil) | Admin | Modal **Editar usuario**: same fields, password "Nueva contraseña" (opcional, "Déjala vacía para no cambiarla."); submit "Guardar" → `PATCH /api/users/{id}`. Editing yourself hides "Acceso". Disabled (tooltip "Solo un super administrador puede editar a otro super administrador.") on a super admin's row for a plain admin. |
+| Nuevo usuario | Admin | Modal **Nuevo usuario**: Nombre completo, Correo electrónico (hint "Aquí le llega el enlace con el que entra."), Acceso: checkbox "Administrador" (hint explains), and for a super admin "Super administrador: Además puede usar "Ver como"…". Submit "Crear" → `POST /api/users`. |
+| Editar (pencil) | Admin | Modal **Editar usuario**: same fields; changing the email ends that person's open sessions; submit "Guardar" → `PATCH /api/users/{id}`. Editing yourself hides "Acceso". Disabled (tooltip "Solo un super administrador puede editar a otro super administrador.") on a super admin's row for a plain admin. |
 | Desactivar (ban icon) | Admin | Confirm "Desactivar": "<name> no podrá entrar a la aplicación hasta que vuelvas a activar su cuenta." → `PATCH {active:false}`; green "La cuenta de <name> quedó desactivada." Disabled on your own row and on locked super-admin rows. |
 | Activar (check icon) | Admin | No confirm → `PATCH {active:true}`; green "<name> ya puede entrar de nuevo." |
 
@@ -51,17 +51,16 @@ States: loading · empty "Aún no hay cambios registrados." · filtered empty "N
 
 | Action | Who | Result |
 |---|---|---|
-| Ver el cambio (eye) | Admin | Modal "<type> #id · <action>": who · when, table Campo / Antes / Después ("—" for empty; objects as JSON). Passwords are masked. Read-only. |
+| Ver el cambio (eye) | Admin | Modal "<type> #id · <action>": who · when, table Campo / Antes / Después ("—" for empty; objects as JSON). Read-only. |
 
 ## Flows
 
 ### Create, use and disable an account
-1. `/users` → "Nuevo usuario" → "QA Líder", `qa@demo.test`, password `demo1234`, no access boxes → "Crear" → listed
+1. `/users` → "Nuevo usuario" → "QA Líder", `qa@demo.test`, no access boxes → "Crear" → listed
    active, "Sin proyectos".
 2. A project's Resumen → add them as Líder de equipo → `/users` shows "<project> · Líder de equipo".
-3. "Desactivar" → confirm → row greyed and hidden under "Solo activos"; their login now fails with "Tu cuenta está
-   desactivada…". "Activar" restores it.
-4. `/audit`, Registro "Usuario" → the create and update entries, with the password field masked.
+3. "Desactivar" → confirm → row greyed and hidden under "Solo activos"; they no longer receive sign-in links.
+4. `/audit`, Registro "Usuario" → the create and update entries.
 
 ### Change a setting
 1. `/settings` → Límite 300.000 → "Guardar" → "Cambios guardados.".
@@ -69,8 +68,7 @@ States: loading · empty "Aún no hay cambios registrados." · filtered empty "N
 
 ## Rules
 
-- Validation (users): full name required ≤ 150; email valid, ≤ 180, unique ("Ya existe un usuario con ese correo.");
-  password 8–4096 (required on create, optional on edit).
+- Validation (users): full name required ≤ 150; email valid, ≤ 180, unique ("Ya existe un usuario con ese correo.").
 - Access rules (users): nobody removes their own admin/super admin or disables themselves
   (`cannot_change_own_access`); only a super admin grants or revokes super admin or edits another super admin
   (`super_admin_required`); super admin implies admin; unchecking admin drops super admin. Admins are global and

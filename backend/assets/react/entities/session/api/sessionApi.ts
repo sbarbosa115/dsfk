@@ -15,8 +15,14 @@ export async function fetchCurrentUser(): Promise<CurrentUser | null> {
   }
 }
 
-export function login(email: string, password: string): Promise<CurrentUser> {
-  return api<CurrentUser>('/login', {method: 'POST', body: {email, password}});
+/** Emails a sign-in link, if that email has an active account (the answer does not say). */
+export function requestLoginLink(email: string): Promise<void> {
+  return api<void>('/login', {method: 'POST', body: {email}});
+}
+
+/** Signs in with the query string of the emailed link ("?user=…&expires=…&hash=…"). */
+export function login(linkQuery: string): Promise<CurrentUser> {
+  return api<CurrentUser>(`/login/link${linkQuery}`, {method: 'POST'});
 }
 
 export function logout(): Promise<void> {
@@ -32,10 +38,4 @@ export function switchUser(identifier: string): Promise<CurrentUser> {
     `/impersonate?_switch_user=${encodeURIComponent(identifier)}`,
     {method: 'POST'},
   );
-}
-
-export function changePassword(
-  body: Schema<'ChangePasswordInput'>,
-): Promise<void> {
-  return api<void>('/me/password', {method: 'POST', body});
 }
