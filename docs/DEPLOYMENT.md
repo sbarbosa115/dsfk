@@ -21,7 +21,7 @@ Only `backend/public` is served; the code, `.env.local` and `var/` sit beside it
 | Requirement | Where in cPanel |
 |---|---|
 | **SSH** or **Terminal** | *SSH Access* / *Terminal* |
-| PHP **8.4** (8.4.1+) for the domain (*PHP 8.4 (ea-php84)*) | *MultiPHP Manager* |
+| PHP **8.6** for the domain (*PHP 8.6 (ea-php86)*) | *MultiPHP Manager* |
 | PHP extensions: `pdo_mysql`, `intl`, `mbstring`, `fileinfo` (the script stops without them), `ctype`, `iconv`, `openssl`, `xml`, `opcache` (recommended) | *Select PHP Version → Extensions* (CloudLinux) or ask the host |
 | `upload_max_filesize` and `post_max_size` ≥ **12M** | *MultiPHP INI Editor* |
 | **Node.js 20.19+ or 22.12+** (the server builds the UI) | *Setup Node.js App* (installs under `/opt/alt/alt-nodejsNN`) |
@@ -31,7 +31,7 @@ Only `backend/public` is served; the code, `.env.local` and `var/` sit beside it
 | A document root outside `public_html` for the domain | *Domains* |
 | Cron jobs | *Cron Jobs* |
 
-The script finds PHP 8.4 (`/opt/cpanel/ea-php84/root/usr/bin/php`), Composer and Node on its own. To use other
+The script finds PHP 8.6 (`/opt/cpanel/ea-php86/root/usr/bin/php`), Composer and Node on its own. To use other
 binaries, set `PHP=...`, `COMPOSER=...` or `NODE_DIR=...`. It also compares the command-line PHP with the one
 cPanel gives the site (the handler line in `backend/public/.htaccess`) and warns when they differ.
 
@@ -61,7 +61,7 @@ The clone **is** the app: never edit tracked files there (the script refuses to 
 
 ### 1.4 Document root
 *Domains* → `omaha.lentti.shop` → *Manage* → Document Root: `dsfk/backend/public`. Then *MultiPHP Manager* →
-`omaha.lentti.shop` → **PHP 8.4**. cPanel writes its PHP handler into `backend/public/.htaccess`; the script adds
+`omaha.lentti.shop` → **PHP 8.6**. cPanel writes its PHP handler into `backend/public/.htaccess`; the script adds
 the app's rules below it, between `>>> dsfk front controller >>>` markers, and never touches cPanel's lines.
 
 ### 1.5 Configuration
@@ -87,7 +87,7 @@ prints the cron jobs that are still missing (section 2).
 
 ### 1.7 First admin user
 ```bash
-cd ~/dsfk/backend && /opt/cpanel/ea-php84/root/usr/bin/php bin/console app:create-admin you@lentti.shop "Your Name"
+cd ~/dsfk/backend && /opt/cpanel/ea-php86/root/usr/bin/php bin/console app:create-admin you@lentti.shop "Your Name"
 ```
 Log in and change the password (*Cambiar contraseña*, in the sidebar).
 
@@ -106,9 +106,9 @@ in. Add them in *Cron Jobs*:
 
 | Schedule | Command | Purpose |
 |---|---|---|
-| `* * * * *` | `flock -n $HOME/.dsfk-worker.lock /opt/cpanel/ea-php84/root/usr/bin/php $HOME/dsfk/backend/bin/console messenger:consume async --time-limit=55 --memory-limit=128M --env=prod --no-debug >> $HOME/dsfk/backend/var/log/worker.log 2>&1` | Sends queued emails, one worker at a time |
-| `0 7 * * *` | `/opt/cpanel/ea-php84/root/usr/bin/php $HOME/dsfk/backend/bin/console app:alerts:daily --env=prod --no-debug -q` | Daily 7am summary |
-| `30 2 * * *` | `PHP=/opt/cpanel/ea-php84/root/usr/bin/php $HOME/dsfk/deploy/backup.sh >/dev/null 2>&1` | Database and uploads backup |
+| `* * * * *` | `flock -n $HOME/.dsfk-worker.lock /opt/cpanel/ea-php86/root/usr/bin/php $HOME/dsfk/backend/bin/console messenger:consume async --time-limit=55 --memory-limit=128M --env=prod --no-debug >> $HOME/dsfk/backend/var/log/worker.log 2>&1` | Sends queued emails, one worker at a time |
+| `0 7 * * *` | `/opt/cpanel/ea-php86/root/usr/bin/php $HOME/dsfk/backend/bin/console app:alerts:daily --env=prod --no-debug -q` | Daily 7am summary |
+| `30 2 * * *` | `PHP=/opt/cpanel/ea-php86/root/usr/bin/php $HOME/dsfk/deploy/backup.sh >/dev/null 2>&1` | Database and uploads backup |
 
 If the host doesn't allow cron every minute, use `*/5 * * * *` for the first one: emails just arrive up to 5
 minutes later. Each deploy asks running workers to stop (`messenger:stop-workers`), so the next cron run starts one
@@ -122,10 +122,10 @@ Push to GitHub, then on the server:
 ```bash
 cd ~/dsfk && ./deploy/cpanel-update.sh
 SKIP_PULL=1 ./deploy/cpanel-update.sh                                  # rebuild without pulling
-PHP=/opt/cpanel/ea-php84/root/usr/bin/php ./deploy/cpanel-update.sh    # if it picks the wrong PHP
+PHP=/opt/cpanel/ea-php86/root/usr/bin/php ./deploy/cpanel-update.sh    # if it picks the wrong PHP
 ```
 It does, in order, and every step is safe to run again:
-1. checks the account: `backend/.env.local` filled in, PHP 8.4 with its extensions (on the command line and the
+1. checks the account: `backend/.env.local` filled in, PHP 8.6 with its extensions (on the command line and the
    one Apache uses), Composer, Node; refuses to run over local changes to tracked files;
 2. `git pull --ff-only` (when the pull changes the script itself, it restarts on the new copy);
 3. `composer install --no-dev`, then a fresh production cache;
@@ -148,6 +148,15 @@ not show up, restart PHP from cPanel (OPcache).
 loaded then, so new buttons do not appear in it. Reload it with Ctrl+Shift+R, or sign out and in again; tell the
 people who had the app open to do the same.
 
+### Moving a server from PHP 8.4 to 8.6 (once)
+
+Symfony 8.2 is installed for PHP 8.6 only, so switch PHP **before** running the update script:
+1. *MultiPHP Manager* → `omaha.lentti.shop` → **PHP 8.6 (ea-php86)**, with the extensions of section 0 (`mbstring`
+   and `intl` are separate packages: ask the host if one is missing).
+2. `cd ~/dsfk && ./deploy/cpanel-update.sh`. It stops if it does not find PHP 8.6.
+3. *Cron Jobs*: change `ea-php84` to `ea-php86` in the three lines of section 2. Until then no email, daily summary
+   or backup runs; the script warns while a line still names the old version.
+
 ### Moving a server from the old layout (once)
 
 Until this version the app was copied into `~/public_html/dsfk` from a build clone in `~/dsfk-src`. To move to
@@ -159,7 +168,7 @@ mkdir -p ~/dsfk/backend/var && cp -a ~/public_html/dsfk/var/uploads ~/dsfk/backe
 cd ~/dsfk && ./deploy/cpanel-update.sh      # fix serverVersion in backend/.env.local if it asks
 ```
 Then, in cPanel:
-1. *Domains* → `omaha.lentti.shop` → Document Root `dsfk/backend/public`; *MultiPHP Manager* → PHP 8.4 for it.
+1. *Domains* → `omaha.lentti.shop` → Document Root `dsfk/backend/public`; *MultiPHP Manager* → PHP 8.6 for it.
 2. Copy the receipts uploaded meanwhile: `cp -a -n ~/public_html/dsfk/var/uploads ~/dsfk/backend/var/`.
 3. *Cron Jobs*: replace the three old lines (they point at `public_html/dsfk`) with those of section 2.
 4. Run `./deploy/cpanel-update.sh` once more: it now finds cPanel's handler in the new `.htaccess` and checks it.

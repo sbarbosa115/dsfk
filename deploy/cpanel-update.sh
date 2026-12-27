@@ -15,7 +15,7 @@
 #   5. Run this script
 #
 # Settings it takes from the environment, all optional:
-#   PHP           path to the PHP 8.4 CLI      (detected)
+#   PHP           path to the PHP 8.6 CLI      (detected)
 #   COMPOSER      path to composer             (detected)
 #   NODE_DIR      folder with node and npm     (detected; cPanel installs it under /opt/alt/alt-nodejsNN)
 #   BRANCH        branch to pull               (the checked out one)
@@ -34,13 +34,13 @@ note() { printf '    %s\n' "$*"; }
 warn() { printf '\033[1;33m    %s\033[0m\n' "$*" >&2; }
 fail() { printf '\033[1;31m%s\033[0m\n' "$*" >&2; exit 1; }
 
-# The first PHP 8.4.1+ CLI that exists. cPanel installs each version under /opt/cpanel, and "php" is often an old one.
+# The first PHP 8.6+ CLI that exists. cPanel installs each version under /opt/cpanel, and "php" is often an old one.
 find_php() {
     local candidate
-    for candidate in "${PHP:-}" ea-php84 /opt/cpanel/ea-php84/root/usr/bin/php ea-php85 /opt/cpanel/ea-php85/root/usr/bin/php php84 php85 php; do
+    for candidate in "${PHP:-}" ea-php86 /opt/cpanel/ea-php86/root/usr/bin/php php86 php; do
         [[ -n "$candidate" ]] || continue
         command -v "$candidate" >/dev/null 2>&1 || continue
-        if "$candidate" -r 'exit(PHP_VERSION_ID >= 80401 ? 0 : 1);' 2>/dev/null; then
+        if "$candidate" -r 'exit(PHP_VERSION_ID >= 80600 ? 0 : 1);' 2>/dev/null; then
             command -v "$candidate"
             return 0
         fi
@@ -79,7 +79,7 @@ if grep -qE '^[^#]*(change-me|:PASSWORD@|yourdomain)' "$BACKEND/.env.local"; the
     fail "backend/.env.local still has values from the template (change-me, PASSWORD, yourdomain): fill them in."
 fi
 
-PHP_BIN="$(find_php)" || fail "No PHP 8.4.1 or newer found. Set PHP=/opt/cpanel/ea-php84/root/usr/bin/php and run again."
+PHP_BIN="$(find_php)" || fail "No PHP 8.6 or newer found. Set PHP=/opt/cpanel/ea-php86/root/usr/bin/php and run again."
 note "PHP:      $PHP_BIN ($("$PHP_BIN" -r 'echo PHP_VERSION;'))"
 
 # cPanel picks the web PHP with an AddHandler line in the document root's .htaccess, and it is easily a different
@@ -99,8 +99,8 @@ if [[ -f "$BACKEND/public/.htaccess" ]]; then
     WEB_PHP="$( { grep -hoE 'x-httpd-ea-php[0-9]+' "$BACKEND/public/.htaccess" || true; } | head -1 | sed 's/x-httpd-//')"
 fi
 if [[ -n "$WEB_PHP" ]]; then
-    # Symfony 8 needs PHP 8.4: an older web PHP would serve a fatal error on every page once the new vendor/ is in.
-    (( 10#${WEB_PHP#ea-php} >= 84 )) || fail "Apache runs the app with $WEB_PHP; it needs PHP 8.4. Set it in cPanel → MultiPHP Manager, then run this again."
+    # composer.json requires PHP 8.6: an older web PHP would serve a fatal error on every page once the new vendor/ is in.
+    (( 10#${WEB_PHP#ea-php} >= 86 )) || fail "Apache runs the app with $WEB_PHP; it needs PHP 8.6. Set it in cPanel → MultiPHP Manager, then run this again."
     CLI_TAG="ea-php$("$PHP_BIN" -r 'echo PHP_MAJOR_VERSION, PHP_MINOR_VERSION;')"
     if [[ "$WEB_PHP" != "$CLI_TAG" ]]; then
         warn "Apache runs the app with $WEB_PHP, but this script is using $CLI_TAG."
@@ -117,7 +117,7 @@ COMPOSER_BIN="$(find_composer || true)"
 COMPOSER_CMD=()
 if [[ -n "$COMPOSER_BIN" ]]; then
     note "Composer: $COMPOSER_BIN"
-    # Composer must run on PHP 8.4 (the lock file requires it), not on whatever PHP its shebang picks; a shell
+    # Composer must run on PHP 8.6 (the lock file requires it), not on whatever PHP its shebang picks; a shell
     # wrapper is left to run as it is.
     COMPOSER_CMD=("$COMPOSER_BIN")
     if head -n1 "$COMPOSER_BIN" | grep -q php || [[ "$COMPOSER_BIN" == *.phar ]]; then COMPOSER_CMD=("$PHP_BIN" "$COMPOSER_BIN"); fi
@@ -180,7 +180,7 @@ if [[ -n "$COMPOSER_BIN" ]]; then
     # No scripts: they boot the kernel, which the cache warmup below does properly once the code is in place.
     (cd "$BACKEND" && "${COMPOSER_CMD[@]}" install --no-dev --optimize-autoloader --classmap-authoritative --no-interaction --no-progress --no-scripts)
 else
-    [[ -d "$BACKEND/vendor" ]] || fail "backend/vendor/ is missing and Composer is not available: upload vendor/ built with PHP 8.4, or install Composer."
+    [[ -d "$BACKEND/vendor" ]] || fail "backend/vendor/ is missing and Composer is not available: upload vendor/ built with PHP 8.6, or install Composer."
 fi
 
 step "Frontend build"
@@ -348,6 +348,13 @@ cron_hint 'app:alerts:daily' "no daily summary emails" \
     "0 7 * * * $PHP_BIN $BACKEND/bin/console app:alerts:daily --env=prod --no-debug -q"
 cron_hint 'deploy/backup.sh' "no nightly backup of the database and the uploads" \
     "30 2 * * * PHP=$PHP_BIN $APP_DIR/deploy/backup.sh >/dev/null 2>&1"
+
+# The cron lines name a PHP version, and one older than composer.json requires stops at vendor/'s platform check:
+# the emails, the daily summary and the backups would end without anyone noticing.
+OLD_CRON_PHP="$( { grep -vE '^[[:space:]]*#' <<<"$CRONTAB" | grep -E 'messenger:consume|app:alerts:daily|deploy/backup\.sh' | grep -F "$(basename "$APP_DIR")/" | grep -oE 'ea-php[0-9]+' || true; } | sort -u | while read -r tag; do (( 10#${tag#ea-php} >= 86 )) || printf '%s ' "$tag"; done)"
+if [[ -n "$OLD_CRON_PHP" ]]; then
+    warn "Cron jobs of this app still run on ${OLD_CRON_PHP}and will fail: change them to $PHP_BIN in cPanel › Cron Jobs."
+fi
 
 step "Checking the installation"
 console app:doctor --env=prod --no-debug

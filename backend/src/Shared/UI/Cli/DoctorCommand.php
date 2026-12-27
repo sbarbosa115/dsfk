@@ -38,7 +38,7 @@ final readonly class DoctorCommand
             $rows[] = [$ok, $label, $detail, $informative];
         };
 
-        // Composer already requires PHP 8.4: the row says which version the server runs.
+        // Composer already requires PHP 8.6: the row says which version the server runs.
         $check('PHP version', true, \PHP_VERSION);
         foreach (self::EXTENSIONS as $extension) {
             $check("PHP extension $extension", \extension_loaded($extension));

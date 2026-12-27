@@ -4,9 +4,11 @@ import {ADMIN, TORRE_NORTE, expect, test} from './support/test';
 // docs/tests/ui-regression.md § 7 (Fondos): the project fund. The seed leaves Torre Norte's fund at $ 15.000.000
 // and Acabados (pending) with nothing; FIN-09 runs first, so the fund holds $ 16.000.000 when FIN-10 assigns.
 
-/** The "Fondo del proyecto" tile on Fondos. */
+/** The "Fondo del proyecto" tile on Fondos (the money flow list names the fund too). */
 const fundTile = (page: Page) =>
-  page.getByText('Fondo del proyecto', {exact: true}).locator('..');
+  page
+    .locator('.stat')
+    .filter({has: page.getByText('Fondo del proyecto', {exact: true})});
 
 test('FIN-09 · a deposit can leave part of its money in the project fund', async ({
   signedInAs,
