@@ -30,8 +30,12 @@ class User implements Audited
     #[ORM\Column(length: 150)]
     private string $fullName;
 
+    /**
+     * Not used since people sign in with an emailed link. The column stays so that rolling back that release still
+     * finds the old hashes; a later migration drops it.
+     */
     #[ORM\Column]
-    private string $password;
+    private string $password = '';
 
     #[ORM\Column]
     private bool $admin = false;
@@ -45,11 +49,10 @@ class User implements Audited
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $createdAt;
 
-    public function __construct(string $email, string $fullName, string $passwordHash, \DateTimeImmutable $createdAt)
+    public function __construct(string $email, string $fullName, \DateTimeImmutable $createdAt)
     {
         $this->email = self::normalizeEmail($email);
         $this->fullName = trim($fullName);
-        $this->password = $passwordHash;
         $this->createdAt = $createdAt;
     }
 
@@ -57,9 +60,9 @@ class User implements Audited
      * The first admin of an install is a super admin: only a super admin can grant that level, so without this
      * nobody could ever hand it out.
      */
-    public static function firstSuperAdmin(string $email, string $fullName, string $passwordHash, \DateTimeImmutable $createdAt): self
+    public static function firstSuperAdmin(string $email, string $fullName, \DateTimeImmutable $createdAt): self
     {
-        $user = new self($email, $fullName, $passwordHash, $createdAt);
+        $user = new self($email, $fullName, $createdAt);
         $user->admin = true;
         $user->superAdmin = true;
 
@@ -86,11 +89,6 @@ class User implements Audited
         return $this->fullName;
     }
 
-    public function getPasswordHash(): string
-    {
-        return $this->password;
-    }
-
     public function isAdmin(): bool
     {
         return $this->admin;
@@ -112,8 +110,8 @@ class User implements Audited
     }
 
     /**
-     * Only a super admin edits a super admin (other than themselves): otherwise an ordinary admin could reset
-     * a super admin's password or email and sign in as them.
+     * Only a super admin edits a super admin (other than themselves): otherwise an ordinary admin could point
+     * a super admin's email at their own mailbox and sign in as them.
      */
     public function assertEditableBy(self $by): void
     {
@@ -130,11 +128,6 @@ class User implements Audited
     public function rename(string $fullName): void
     {
         $this->fullName = trim($fullName);
-    }
-
-    public function changePassword(string $passwordHash): void
-    {
-        $this->password = $passwordHash;
     }
 
     /**

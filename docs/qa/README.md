@@ -34,7 +34,6 @@ Reference screens (the ones that follow it best):
 |---|---|---|---|---|---|
 | Login | `/login` | — | [shell-and-auth](flows/shell-and-auth.md) | 2026-10-08 | — (all fixed) |
 | App shell, drawer, Ver como, Tema | `(all)` | Admin | [shell-and-auth](flows/shell-and-auth.md) | 2026-10-08 | — (all fixed) |
-| Cambiar contraseña (modal) | `(sidebar)` | Admin | [shell-and-auth](flows/shell-and-auth.md) | 2026-10-08 | — (all fixed) |
 | Tablero (portfolio) | `/dashboard` | Admin | [portfolio](flows/portfolio.md) | 2026-10-08 | — (all fixed) |
 | Proyectos + Nuevo/Editar proyecto | `/projects` | Admin | [portfolio](flows/portfolio.md) | 2026-10-08 | — (all fixed) |
 | Presupuesto y plan | `/projects/:id?tab=plan` | Admin | [project](flows/project.md) | 2026-10-08 | — (all fixed) |

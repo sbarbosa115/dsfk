@@ -88,18 +88,17 @@ export const es = {
   login: {
     title: 'Iniciar sesión',
     subtitle:
-      'Entra con tu correo y la contraseña que te dio el administrador.',
+      'Escribe tu correo y te enviamos un enlace para entrar, sin contraseña.',
     email: 'Correo electrónico',
-    password: 'Contraseña',
-    submit: 'Ingresar',
+    submit: 'Enviar enlace',
     noAccount: '¿No tienes cuenta? Pídesela al administrador de la obra.',
-  },
-  account: {
-    changePassword: 'Cambiar contraseña',
-    current: 'Contraseña actual',
-    new: 'Nueva contraseña',
-    newHint: 'Mínimo 8 caracteres.',
-    changed: 'Contraseña actualizada.',
+    sent: 'Si {{email}} tiene una cuenta activa, el enlace va en camino.',
+    sentHint:
+      'Revisa tu correo, también la carpeta de no deseados. El enlace sirve una sola vez y vence en 15 minutos.',
+    again: 'Pedir otro enlace',
+    another: 'Pedir otro enlace',
+    confirm: 'Vas a entrar como {{email}}.',
+    enter: 'Ingresar',
   },
   impersonation: {
     label: 'Ver como',
@@ -120,13 +119,9 @@ export const es = {
     edit: 'Editar usuario',
     fullName: 'Nombre completo',
     email: 'Correo electrónico',
+    emailHint: 'Aquí le llega el enlace con el que entra.',
     access: 'Acceso',
     projects: 'Proyectos',
-    password: 'Contraseña',
-    passwordHint:
-      'Mínimo 8 caracteres. Compártela con la persona para su primer ingreso.',
-    newPassword: 'Nueva contraseña',
-    newPasswordHint: 'Déjala vacía para no cambiarla.',
     admin: 'Administrador',
     adminHint:
       'Ve y hace todo en todos los proyectos: aprueba presupuestos, deposita dinero, gestiona usuarios.',
@@ -854,7 +849,7 @@ export const es = {
     title: 'Documentación',
     subtitle: 'Guías paso a paso de lo que puedes hacer en la aplicación.',
     search: 'Buscar en la ayuda',
-    searchHint: 'Ej.: registrar gasto, caja menor, contraseña…',
+    searchHint: 'Ej.: registrar gasto, caja menor, entrar…',
     showAll: 'Ver todas las guías (también las de otros roles)',
     noResults:
       'Ninguna guía coincide con la búsqueda. Prueba con otras palabras.',
@@ -906,7 +901,8 @@ export const es = {
     invalid_request: 'La solicitud no es válida.',
     bad_request: 'La solicitud no es válida.',
     too_many_attempts: 'Demasiados intentos. Intenta de nuevo en unos minutos.',
-    invalid_credentials: 'Correo o contraseña incorrectos.',
+    invalid_login_link:
+      'Este enlace ya se usó o venció. Pide otro para entrar.',
     account_disabled: 'Tu cuenta está desactivada. Contacta al administrador.',
     email_taken: 'Ya existe un usuario con ese correo.',
     user_not_found: 'El usuario no existe.',

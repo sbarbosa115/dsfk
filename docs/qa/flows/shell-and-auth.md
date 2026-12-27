@@ -1,31 +1,32 @@
 # Shell and authentication
 
-**Purpose:** Signing in and out, the signed-in layout (sidebar, theme, password), "Ver como" (view the app as another
+**Purpose:** Signing in and out, the signed-in layout (sidebar, theme), "Ver como" (view the app as another
 user, for testing), the in-app documentation and the not-found page.
-**Roles:** Everyone signs in, changes their own password, picks a theme and reads the help. Only a **super admin**
+**Roles:** Everyone signs in, picks a theme and reads the help. Only a **super admin**
 sees "Ver como". Only admins see the Administración section of the sidebar. PMs and Team Leads differ only in what
 the sidebar lists (below).
 **Last updated:** 2026-10-07 (run `issues/runs/2026-10-07-admin-ui.md`)
 
-Demo data (`make seed`): every account's password is `demo1234`. `admin@demo.test` (Sofía Restrepo, super admin),
+Demo data (`make seed`): sign in with the account's email and the link in Mailpit. `admin@demo.test` (Sofía Restrepo, super admin),
 `admin2@demo.test` (Julián Mesa, admin), `pm@demo.test`, `pm2@demo.test`, `lider@demo.test`, `lider2@demo.test`.
 
 ## Views
 
 ### Login · `/login`
 
-Shows: card with "Control de Proyectos" / "Obras, dinero y avance", heading "Iniciar sesión", fields "Correo
-electrónico" and "Contraseña", button "Ingresar", note "¿No tienes cuenta? Pídesela al administrador de la obra."
+Shows: card with "Control de Proyectos" / "Obras, dinero y avance", heading "Iniciar sesión", field "Correo
+electrónico", button "Enviar enlace", note "¿No tienes cuenta? Pídesela al administrador de la obra."
 States: busy: button shows a spinner · error: red alert above the fields · already signed in: redirects to `/`.
 
 | Action | Who | Result |
 |---|---|---|
-| Ingresar | anyone | `POST /api/login`. OK → goes back to the page the user was sent from (only same-origin paths), else `/`. |
-| Wrong email/password | anyone | Alert "Correo o contraseña incorrectos." |
-| Disabled account | anyone | Alert "Tu cuenta está desactivada. Contacta al administrador." |
-| 5 failed attempts | anyone | Alert "Demasiados intentos. Intenta de nuevo en unos minutos." (Symfony login throttling, max 5). |
+| Enviar enlace | anyone | `POST /api/login` → "Si … tiene una cuenta activa, el enlace va en camino.", with "Pedir otro enlace". |
+| The emailed link | anyone | `/login/link`: "Vas a entrar como …" and "Ingresar" (`POST /api/login/link`) → the page the user was sent from (same browser, only paths of the app), else `/`. |
+| Unknown or disabled email | anyone | The same message as for an account; no email is sent |
+| Link expired or already used | anyone | Alert "Este enlace ya se usó o venció. Pide otro para entrar." |
+| 6th link in 15 minutes | anyone | Alert "Demasiados intentos. Intenta de nuevo en unos minutos." |
 
-The button is disabled until both fields have text. The form has `noValidate`, so the browser does not check the
+The button is disabled until the field has text. The form has `noValidate`, so the browser does not check the
 email format.
 
 ### Home redirect · `/`
@@ -45,23 +46,16 @@ the backdrop or "Cerrar menú"):
 - **Administración** (admins only): "Usuarios", "Configuración", "Auditoría".
 - **Ayuda**: "Documentación" (`/help`).
 - Footer: the signed-in person's name and role ("Super administrador", "Administrador", or their project roles
-  joined by " · ", or "Sin rol global"); **Tema** select; "Cambiar contraseña"; "Cerrar sesión".
+  joined by " · ", or "Sin rol global"); **Tema** select; "Cerrar sesión".
 
 The active link is highlighted. Pages load lazily: the sidebar stays and the page area shows "Cargando…".
 
 | Action | Who | Result |
 |---|---|---|
 | Tema → Claro / Oscuro / Según el dispositivo | all | Applied at once; stored in this browser only. |
-| Cambiar contraseña | all | Opens the **Cambiar contraseña** modal (below). |
 | Cerrar sesión | all | `POST /api/logout`, then `/login`. |
 
-### Cambiar contraseña (modal, from the sidebar footer)
-
-Fields: "Contraseña actual", "Nueva contraseña" (hint "Mínimo 8 caracteres."). Buttons "Cancelar", "Guardar".
-OK → green "Contraseña actualizada.", the fields are cleared and the modal **stays open**.
-Errors under the field: wrong current password; new password shorter than 8; new equal to current.
-
-### Ver como (super admin only)
+## Ver como (super admin only)
 
 A select in the sidebar listing "Nadie (mi cuenta)" plus every **active, non-admin** user as
 "<name> · <role> <project>, …" (or "· sin proyectos"). Tooltip: "Para pruebas: navegas con los permisos de esa
@@ -79,7 +73,7 @@ Plain admins (`admin2@demo.test`) do not see the select.
 ### Documentación · `/help` and `/help/:id`
 
 `/help` shows "Documentación", "Guías paso a paso de lo que puedes hacer en la aplicación.", a search box ("Buscar
-en la ayuda", placeholder "Ej.: registrar gasto, caja menor, contraseña…", waits 300 ms after typing, ignores
+en la ayuda", placeholder "Ej.: registrar gasto, caja menor, entrar…", waits 300 ms after typing, ignores
 accents), and one card per guide for the user's roles. Admins also get the checkbox "Ver todas las guías (también
 las de otros roles)". No match: "Ninguna guía coincide con la búsqueda. Prueba con otras palabras."
 An admin sees by default: primeros-pasos, roles-y-permisos, tablero, proyectos, categorias-y-etapas, partidas,
@@ -110,7 +104,7 @@ Heading "Esta página no existe." and a button "Ir al inicio" (`/`). Shown insid
 
 ## Rules
 
-- Validation: login needs both fields; new password 8–4096 characters and different from the current one.
+- Validation: login needs an email.
 - Access: guards are client-side (`RequireSession`, `RequireAdmin`); the API enforces the same (`ROLE_ADMIN` on
   `/api/users`, `PUT /api/settings`, `/api/audit`). Impersonation needs `CAN_SWITCH_USER` (super admin).
 - Theme lives in this browser only.
@@ -121,18 +115,17 @@ Heading "Esta página no existe." and a button "Ir al inicio" (`/`). Shown insid
 
 ## Unclear
 
-- Should the "Cambiar contraseña" modal close itself after success (today it stays open with a success alert)?
 - Spec §2 has no "super admin" role; "Ver como" is kept on purpose (owner decision), but the spec does not describe it.
 
 ## Sources
 
 - Route: `backend/assets/react/app/router.tsx`, guards `backend/assets/react/app/guards.tsx`
 - Components: `pages/login/ui/LoginPage.tsx`, `features/auth-login/ui/LoginForm.tsx`, `widgets/app-shell/ui/AppShell.tsx`,
-  `features/change-password/ui/ChangePasswordButton.tsx`, `features/impersonate/ui/ImpersonationPicker.tsx`,
+  `features/impersonate/ui/ImpersonationPicker.tsx`,
   `features/impersonate/ui/ImpersonationBanner.tsx`, `shared/ui/ThemePicker.tsx`, `shared/lib/theme.tsx`,
   `pages/help/ui/HelpPage.tsx`, `pages/help/ui/HelpTopicPage.tsx`, `pages/help/content/topics.es.json`,
   `pages/not-found/ui/NotFoundPage.tsx` (all under `backend/assets/react/`); strings in `shared/i18n/es.ts`.
-- API: `POST /api/login`, `POST /api/logout`, `GET /api/me`, `POST /api/me/password`, `GET|POST /api/impersonate`
+- API: `POST /api/login`, `POST /api/login/link`, `POST /api/logout`, `GET /api/me`, `GET|POST /api/impersonate`
   → `backend/src/Identity/UI/Http/Controller/AuthController.php`; switch guard
   `backend/src/Identity/UI/Http/Security/SwitchUserGuardListener.php`, voter
   `backend/src/Identity/Infrastructure/Security/ImpersonationVoter.php`; firewall `backend/config/packages/security.yaml`.

@@ -1,17 +1,16 @@
 import {type FormEvent, useState} from 'react';
-import {useLocation, useNavigate} from 'react-router';
-import {useSession} from '@/entities/session';
+import {useLocation} from 'react-router';
+import {requestLoginLink} from '@/entities/session';
 import {t} from '@/shared/i18n';
 import {errorMessage} from '@/shared/lib/errors';
 import {Alert, Field, SubmitButton} from '@/shared/ui';
+import {rememberReturnTo} from '../model/returnTo';
 
-/** Email and password; goes back to where the person was sent from (or home) once signed in. */
+/** Asks for the email and sends a sign-in link there. It never says whether the email has an account. */
 export function LoginForm() {
-  const {login} = useSession();
-  const navigate = useNavigate();
   const location = useLocation();
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const from = (location.state as {from?: string} | null)?.from ?? '/';
@@ -21,16 +20,31 @@ export function LoginForm() {
     setError(null);
     setBusy(true);
     try {
-      await login(email, password);
-      // Only same-origin paths: `from` comes from our own redirect, never from the URL.
-      navigate(from.startsWith('/') && !from.startsWith('//') ? from : '/', {
-        replace: true,
-      });
+      await requestLoginLink(email);
+      rememberReturnTo(from);
+      setSent(true);
     } catch (e) {
       setError(errorMessage(e));
+    } finally {
       setBusy(false);
     }
   };
+
+  if (sent) {
+    return (
+      <>
+        <Alert kind="success">{t('login.sent', {email})}</Alert>
+        <p className="muted">{t('login.sentHint')}</p>
+        <button
+          type="button"
+          className="btn btn-ghost btn-block"
+          onClick={() => setSent(false)}
+        >
+          {t('login.again')}
+        </button>
+      </>
+    );
+  }
 
   return (
     <form onSubmit={onSubmit} noValidate>
@@ -39,26 +53,13 @@ export function LoginForm() {
       <Field label={t('login.email')}>
         <input
           type="email"
-          autoComplete="username"
+          autoComplete="email"
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
       </Field>
-      <Field label={t('login.password')}>
-        <input
-          type="password"
-          autoComplete="current-password"
-          required
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-      </Field>
-      <SubmitButton
-        busy={busy}
-        disabled={!email || !password}
-        className="btn-block"
-      >
+      <SubmitButton busy={busy} disabled={!email} className="btn-block">
         {t('login.submit')}
       </SubmitButton>
       <p className="muted small">{t('login.noAccount')}</p>

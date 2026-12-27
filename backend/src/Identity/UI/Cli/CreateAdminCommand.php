@@ -9,7 +9,6 @@ use App\Shared\Application\Bus\CommandBus;
 use App\Shared\Domain\Error\DomainError;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
-use Symfony\Component\Console\Attribute\Option;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
@@ -24,24 +23,9 @@ final readonly class CreateAdminCommand
         SymfonyStyle $io,
         #[Argument] string $email,
         #[Argument] string $fullName,
-        /* For hosts without SSH (run once from a cPanel cron job): prints a random password to change after the first login. */
-        #[Option] bool $generatePassword = false,
     ): int {
-        if ($generatePassword) {
-            $password = rtrim(strtr(base64_encode(random_bytes(12)), '+/', '-_'), '=');
-        } else {
-            $password = $io->askHidden('Password (min. 8 characters)', static function (?string $value): string {
-                if (null === $value || mb_strlen($value) < 8) {
-                    throw new \RuntimeException('The password must have at least 8 characters.');
-                }
-
-                return $value;
-            });
-            \assert(\is_string($password));
-        }
-
         try {
-            $this->bus->dispatch(new CreateFirstSuperAdmin($email, $fullName, $password));
+            $this->bus->dispatch(new CreateFirstSuperAdmin($email, $fullName));
         } catch (DomainError $e) {
             $io->error('email_taken' === $e->errorCode ? 'A user with that email already exists.' : $e->errorCode);
 
@@ -49,9 +33,7 @@ final readonly class CreateAdminCommand
         }
 
         $io->success(\sprintf('Super admin %s created.', mb_strtolower(trim($email))));
-        if ($generatePassword) {
-            $io->writeln(\sprintf('Temporary password: %s  (change it from "Cambiar contraseña" after logging in)', $password));
-        }
+        $io->writeln('They sign in with a link sent to that email. Without working email yet: bin/console app:login-link '.mb_strtolower(trim($email)));
 
         return Command::SUCCESS;
     }

@@ -87,7 +87,6 @@ describe('UserDialog', () => {
     expect(sentBody(fetchMock, 'PATCH', '/api/users/3')).toMatchObject({
       superAdmin: true,
       admin: true,
-      password: null,
     });
   });
 
@@ -113,22 +112,20 @@ describe('UserDialog', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('creates a user with the password typed', async () => {
+  it('creates a user, who signs in with their email', async () => {
     const {fetchMock} = await renderDialog(root, null);
 
     await userEvent.type(screen.getByLabelText('Nombre completo'), 'Ana');
     await userEvent.type(
-      screen.getByLabelText('Correo electrónico'),
+      screen.getByLabelText(/^Correo electrónico/),
       'ana@x.co',
     );
-    await userEvent.type(screen.getByLabelText(/^Contraseña/), 'password-123');
     await userEvent.click(screen.getByRole('button', {name: 'Crear'}));
 
     await vi.waitFor(() =>
       expect(sentBody(fetchMock, 'POST', '/api/users')).toEqual({
         fullName: 'Ana',
         email: 'ana@x.co',
-        password: 'password-123',
         admin: false,
         superAdmin: false,
       }),

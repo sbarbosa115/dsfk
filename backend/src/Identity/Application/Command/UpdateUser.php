@@ -12,7 +12,6 @@ final readonly class UpdateUser
         public int $userId,
         public ?string $email = null,
         public ?string $fullName = null,
-        public ?string $password = null,
         public ?bool $admin = null,
         public ?bool $superAdmin = null,
         public ?bool $active = null,

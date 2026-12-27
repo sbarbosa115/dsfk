@@ -113,6 +113,6 @@ deptrac:
     # Read side only: it asks every context that holds a figure.
     Reporting: [Shared, ReportingApi, PlanningApi, FinanceApi, ExpenseApi, ProjectApi, SettingsApi]
     # Its handlers react to the other contexts' events.
-    NotificationApi: [Shared, Notification, PlanningApi, ExpenseApi, FinanceApi]
+    NotificationApi: [Shared, Notification, IdentityApi, PlanningApi, ExpenseApi, FinanceApi]
     # Recipients from Identity and Project; what the emails say from every context that knows it.
     Notification: [Shared, NotificationApi, IdentityApi, ProjectApi, PlanningApi, ExpenseApi, FinanceApi, SettingsApi]

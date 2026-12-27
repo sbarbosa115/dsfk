@@ -1,7 +1,6 @@
 import {Suspense, useEffect, useState} from 'react';
 import {NavLink, Outlet, useLocation, useNavigate} from 'react-router';
 import {isManager, useSession, type CurrentUser} from '@/entities/session';
-import {ChangePasswordButton} from '@/features/change-password';
 import {ImpersonationBanner, ImpersonationPicker} from '@/features/impersonate';
 import {t} from '@/shared/i18n';
 import {Icon, Loading, ThemePicker, type IconName} from '@/shared/ui';
@@ -149,7 +148,6 @@ export function AppShell() {
             </span>
           </div>
           <ThemePicker />
-          <ChangePasswordButton />
           <button
             type="button"
             className="btn btn-ghost btn-sm btn-block"

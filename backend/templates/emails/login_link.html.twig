@@ -1,0 +1,7 @@
+{% extends 'emails/layout.html.twig' %}
+{% set link = path %}
+{% set linkLabel = 'login_link.cta'|trans({}, 'emails') %}
+{% block content %}
+<p>{{ 'login_link.body'|trans({}, 'emails') }}</p>
+<p>{{ 'login_link.ignore'|trans({}, 'emails') }}</p>
+{% endblock %}

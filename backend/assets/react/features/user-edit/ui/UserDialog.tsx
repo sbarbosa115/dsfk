@@ -19,18 +19,14 @@ export function UserDialog({
   const form = useForm({
     fullName: user?.fullName ?? '',
     email: user?.email ?? '',
-    password: '',
     admin: user?.admin ?? false,
     superAdmin: user?.superAdmin ?? false,
   });
   const submit = useSubmit();
 
   const onSubmit = async () => {
-    const {password, ...rest} = form.values;
     const result = await submit.run(() =>
-      user
-        ? updateUser(user.id, {...rest, password: password || null})
-        : createUser({...rest, password}),
+      user ? updateUser(user.id, form.values) : createUser(form.values),
     );
     if (result.ok) {
       void queryClient.invalidateQueries({queryKey: USERS_KEY});
@@ -52,20 +48,12 @@ export function UserDialog({
       <Field label={t('users.fullName')} error={submit.errors['fullName']}>
         <input autoFocus {...form.bind('fullName')} />
       </Field>
-      <Field label={t('users.email')} error={submit.errors['email']}>
-        <input type="email" autoComplete="off" {...form.bind('email')} />
-      </Field>
       <Field
-        label={user ? t('users.newPassword') : t('users.password')}
-        hint={user ? t('users.newPasswordHint') : t('users.passwordHint')}
-        optional={!!user}
-        error={submit.errors['password']}
+        label={t('users.email')}
+        hint={t('users.emailHint')}
+        error={submit.errors['email']}
       >
-        <input
-          type="password"
-          autoComplete="new-password"
-          {...form.bind('password')}
-        />
+        <input type="email" autoComplete="off" {...form.bind('email')} />
       </Field>
       {!isSelf && (
         <FieldGroup label={t('users.access')} hint={t('users.adminHint')}>

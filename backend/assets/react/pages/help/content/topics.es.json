@@ -2,7 +2,7 @@
   {
     "id": "primeros-pasos",
     "title": "Entrar a la aplicación y moverte por ella",
-    "summary": "Cómo iniciar sesión, qué hay en cada parte de la pantalla y cómo cambiar tu contraseña.",
+    "summary": "Cómo iniciar sesión, qué hay en cada parte de la pantalla y cómo salir.",
     "audiences": ["ADMIN", "PROJECT_MANAGER", "TEAM_LEAD"],
     "keywords": [
       "login",
@@ -10,6 +10,8 @@
       "ingresar",
       "contrasena",
       "clave",
+      "enlace",
+      "correo",
       "menu",
       "salir",
       "cerrar sesion",
@@ -22,10 +24,11 @@
         "heading": "Iniciar sesión",
         "steps": [
           "Abre la dirección de la aplicación que te compartió el administrador.",
-          "Escribe tu Correo electrónico y tu Contraseña.",
-          "Presiona Ingresar."
+          "Escribe tu Correo electrónico y presiona Enviar enlace.",
+          "Abre el correo “Tu enlace para ingresar” y presiona Ingresar.",
+          "En la página que se abre, presiona Ingresar."
         ],
-        "note": "Si ves “Correo o contraseña incorrectos.”, revisa mayúsculas y espacios. Después de varios intentos fallidos la aplicación espera unos minutos antes de dejarte reintentar. Si aparece “Tu cuenta está desactivada”, pide al administrador que la vuelva a activar.",
+        "note": "No hay contraseñas. El enlace sirve una sola vez y vence en 15 minutos; si ya no funciona, pide otro. Si el correo no llega, revisa la carpeta de no deseados y que hayas escrito bien la dirección; si sigue sin llegar, pregunta al administrador si tu cuenta está activa y con qué correo quedó. Después de pedir varios enlaces seguidos la aplicación espera unos minutos antes de enviarte otro.",
         "image": {
           "src": "sign-in",
           "caption": "Pantalla de inicio de sesión."
@@ -35,19 +38,10 @@
         "heading": "Las partes de la pantalla",
         "body": [
           "A la izquierda está el menú con las secciones de tu rol. En pantallas pequeñas se abre con el botón Menú.",
-          "Abajo, en el mismo menú, están tu nombre, el Tema (Claro, Oscuro o Según el dispositivo), Cambiar contraseña y Cerrar sesión.",
+          "Abajo, en el mismo menú, están tu nombre, el Tema (Claro, Oscuro o Según el dispositivo) y Cerrar sesión.",
           "Al entrar, los administradores y gerentes llegan al Tablero; los líderes de equipo, a Proyectos.",
           "Dentro de un proyecto, las pestañas separan el trabajo: Presupuesto y plan, Tablero, Gastos, Fondos, Caja menor y Resumen. Los líderes de equipo ven Presupuesto y plan, Gastos y Resumen."
         ]
-      },
-      {
-        "heading": "Cambiar tu contraseña",
-        "steps": [
-          "Presiona Cambiar contraseña, abajo en el menú.",
-          "Escribe tu Contraseña actual y la Nueva contraseña (mínimo 8 caracteres).",
-          "Presiona Guardar. Verás “Contraseña actualizada.” y sigues con la sesión abierta."
-        ],
-        "note": "La aplicación no envía correos para recuperar contraseñas. Si la olvidaste, el administrador te asigna una nueva desde Usuarios."
       }
     ],
     "related": ["roles-y-permisos"]
@@ -840,7 +834,7 @@
   {
     "id": "usuarios",
     "title": "Crear y administrar usuarios",
-    "summary": "Altas, contraseñas y cómo desactivar a quien ya no debe entrar.",
+    "summary": "Altas, correos y cómo desactivar a quien ya no debe entrar.",
     "audiences": ["ADMIN"],
     "keywords": [
       "usuario",
@@ -856,10 +850,10 @@
         "heading": "Crear un usuario",
         "steps": [
           "Entra a Usuarios y presiona Nuevo usuario.",
-          "Escribe el Nombre completo, el Correo electrónico y una Contraseña (mínimo 8 caracteres).",
+          "Escribe el Nombre completo y el Correo electrónico. Revísalo bien: ahí le llega el enlace para entrar.",
           "Marca Administrador solo si la persona debe ver y hacer todo en todos los proyectos.",
           "Marca Super administrador solo si además debe poder usar “Ver como”. Esa casilla solo la ve un super administrador.",
-          "Presiona Crear y comparte la contraseña con la persona."
+          "Presiona Crear y comparte la dirección de la aplicación con la persona: entra escribiendo su correo."
         ],
         "note": "No puede haber dos usuarios con el mismo correo. Crear el usuario no le da acceso a ningún proyecto: hay que agregarlo al equipo del proyecto.",
         "image": {
@@ -870,8 +864,8 @@
       {
         "heading": "Cambiar o desactivar",
         "body": [
-          "Editar, el botón de su fila, corrige el nombre o asigna una Nueva contraseña cuando alguien la olvida; vacía, no cambia.",
-          "Para quitarle el acceso a alguien, Desactivar (en lugar de borrar), el último paso de el menú de la fila (la flecha junto a su botón), conserva su historial. Al intentar entrar verá que su cuenta está desactivada."
+          "Editar, el botón de su fila, corrige el nombre o el correo. Cambiar el correo cierra las sesiones que esa persona tenga abiertas.",
+          "Para quitarle el acceso a alguien, Desactivar (en lugar de borrar), el último paso de el menú de la fila (la flecha junto a su botón), conserva su historial. Desde ese momento no recibe enlaces para entrar y sus sesiones abiertas se cierran."
         ]
       }
     ],

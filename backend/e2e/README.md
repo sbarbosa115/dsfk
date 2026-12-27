@@ -13,7 +13,7 @@ SMOKE_KEEP_DATA=1 backend/e2e/smoke.sh -g "UI-03"    # one case, without resetti
 |---|---|
 | `prepare.sh` | the stack reset: database to the demo seed (`make seed`), sign-in limits cleared, mail catcher emptied |
 | `smoke.sh` | `prepare.sh`, then Playwright in the `e2e` container (`docker compose --profile e2e`) |
-| `support/test.ts` | the demo accounts and projects, and `signedInAs(email)`, which signs in through the login form once per run |
+| `support/test.ts` | the demo accounts and projects, and `signedInAs(email)`, which signs in with an emailed link once per run |
 | `ui.spec.ts` | § 13 Interfaz: UI-01 – UI-08, UI-10 |
 
 Each test is named by its case ID, finds things as a person does (role, label, text) and never waits a fixed time.

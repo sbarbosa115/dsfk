@@ -16,9 +16,6 @@ final class CreateUserInput
         #[Assert\NotBlank]
         #[Assert\Length(max: 150)]
         public string $fullName = '',
-        #[Assert\NotBlank]
-        #[Assert\Length(min: 8, max: 4096)]
-        public string $password = '',
         public bool $admin = false,
         public bool $superAdmin = false,
     ) {

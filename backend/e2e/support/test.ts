@@ -1,13 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {test as base, expect, type Page} from '@playwright/test';
+import {emailedLink} from './loginLink';
 
 export {expect};
 
-/** The demo seed's accounts (DemoFixtures; every password is demo1234). */
+/** The demo seed's accounts (DemoFixtures). */
 export const ADMIN = 'admin@demo.test';
 export const PM = 'pm@demo.test';
-const PASSWORD = 'demo1234';
 
 /** The demo seed's projects, by the ids `make seed` gives them. */
 export const TORRE_NORTE = 1;
@@ -31,7 +31,9 @@ export const test = base.extend<Fixtures>({
         const page = await context.newPage();
         await page.goto('/login');
         await page.getByLabel('Correo electrónico').fill(email);
-        await page.getByLabel('Contraseña').fill(PASSWORD);
+        await page.getByRole('button', {name: 'Enviar enlace'}).click();
+        await page.getByText('tiene una cuenta activa').waitFor();
+        await page.goto(await emailedLink(page.request, email));
         await page.getByRole('button', {name: 'Ingresar'}).click();
         await page.waitForURL((url) => !url.pathname.startsWith('/login'));
         fs.mkdirSync(AUTH_DIR, {recursive: true});

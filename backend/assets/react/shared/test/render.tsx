@@ -65,10 +65,13 @@ export function renderWithProviders(
   ui: ReactNode,
   {
     path = '/',
+    url = path,
     routes = [],
     wrapper,
   }: {
     path?: string;
+    /** The address opened, when it is more than the route's path (a query string). */
+    url?: string;
     routes?: RouteObject[];
     wrapper?: (props: {children: ReactNode}) => ReactNode;
   } = {},
@@ -77,7 +80,7 @@ export function renderWithProviders(
     defaultOptions: {queries: {retry: false}, mutations: {retry: false}},
   });
   const router = createMemoryRouter([{path, element: ui}, ...routes], {
-    initialEntries: [path],
+    initialEntries: [url],
   });
   const tree = <RouterProvider router={router} />;
   const Wrapper = wrapper;
