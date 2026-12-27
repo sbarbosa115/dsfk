@@ -4,7 +4,7 @@ Construction project tracker: budgets, deposits, expenses, caja menor and milest
 Product: [docs/PRD.md](docs/PRD.md) · detailed rules: [docs/SPEC.md](docs/SPEC.md) · deployment:
 [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) · rebuild plan: [docs/pdr/prd-rebuild.md](docs/pdr/prd-rebuild.md).
 
-- `backend/`: Symfony 8.1 (PHP 8.4+) JSON API, MySQL. One folder per bounded context under `src/`, each with
+- `backend/`: Symfony 8.2 (PHP 8.6+) JSON API, MySQL. One folder per bounded context under `src/`, each with
   `Domain`, `Application`, `Infrastructure` and `UI` layers (Deptrac enforces them).
 - `backend/assets/react/`: React + TypeScript, UI in Spanish, Feature-Sliced Design (`app`, `pages`,
   `widgets`, `features`, `entities`, `shared`; ESLint enforces the imports). Symfony serves it: Twig renders

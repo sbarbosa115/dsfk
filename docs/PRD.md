@@ -274,7 +274,7 @@ expenses, caja menor, dashboard), `/help`, `/help/:topicId`, and Admin-only `/us
 
 ## 7. Non-functional requirements
 
-- **Stack:** Symfony 8.1 on PHP ≥ 8.4.1, Doctrine ORM + Migrations, Security, Validator, Serializer,
+- **Stack:** Symfony 8.2 on PHP ≥ 8.6, Doctrine ORM + Migrations, Security, Validator, Serializer,
   Mailer, Messenger (Doctrine transport). MySQL or MariaDB without engine-specific features.
   React + TypeScript inside Symfony: `backend/assets/react` (Feature-Sliced Design), mounted by Symfony UX
   React (`react_component('App')` in a Twig page) and built by Webpack Encore into `backend/public/build`
