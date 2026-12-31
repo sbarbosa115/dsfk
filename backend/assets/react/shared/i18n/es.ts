@@ -882,6 +882,7 @@ export const es = {
   settings: {
     title: 'Configuración',
     subtitle: 'Valores generales que usan todos los proyectos.',
+    tabs: {general: 'General', mail: 'Correo'},
     defaultCurrency: 'Moneda por defecto',
     defaultCurrencyHint:
       'Código ISO (COP, USD…) para los proyectos nuevos. Un proyecto no cambia de moneda.',

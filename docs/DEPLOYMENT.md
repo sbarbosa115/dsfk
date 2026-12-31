@@ -78,7 +78,7 @@ Edit `backend/.env.local`:
 | `MAILER_FROM` | `Control de Proyectos <no-reply@lentti.shop>` |
 | `APP_URL` / `DEFAULT_URI` | `https://omaha.lentti.shop` |
 
-Once signed in, a super admin can set the mail server in *Configuración › Servidor de correo* instead and send a test
+Once signed in, a super admin can set the mail server in *Configuración › Correo* instead and send a test
 email from there. The one saved there wins over `MAILER_DSN` and `MAILER_FROM`. The cron job of section 2 is still
 needed: only the test email and the sign-in links skip the queue.
 
@@ -223,7 +223,7 @@ delete it with `~/dsfk-src` and `~/dsfk-build`.
 | A mail server saved in Configuración is wrong and nobody can sign in | Get in with `bin/console app:login-link <email>` and correct it, or press *Quitar este servidor* |
 | "The stored secret cannot be read" in the logs | `APP_SECRET` changed: type the mail password again in Configuración |
 | Sign-in links never arrive | They skip the queue, so it is not the cron. Does the email belong to an active user (`app:login-link <email>` says so)? Is the mail server right? Look for `Notification email failed` in the app's log |
-| Other emails never arrive | Does *Configuración › Enviar correo de prueba* arrive? If it does, the problem is the cron. Is the `messenger:consume` cron there (the script warns if not)? Is `MAILER_DSN` correct? Check `messenger:failed:show` and `backend/var/log/worker.log` |
+| Other emails never arrive | Does *Configuración › Correo › Enviar correo de prueba* arrive? If it does, the problem is the cron. Is the `messenger:consume` cron there (the script warns if not)? Is `MAILER_DSN` correct? Check `messenger:failed:show` and `backend/var/log/worker.log` |
 | A new button or screen is missing after a deploy | The open tab still runs the old screens: reload with Ctrl+Shift+R, or sign out and in. Check the build has it: `grep -l "<a text of the new screen>" backend/public/build/*.js` |
 | Login works, then you're logged out immediately | `backend/var/sessions` must be writable: run the script, then `bin/console app:doctor` |
 | Upload rejected as too large | `upload_max_filesize` and `post_max_size` must be at least 12M (*MultiPHP INI Editor*) |
