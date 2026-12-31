@@ -122,6 +122,8 @@ endpoint. The full contract is `backend/assets/react/shared/api/openapi.json` (`
 | `GET /audit?projectId=&entityType=&q=` | admin | page of the audit trail, newest first, with `entityTypes` for the filter; `q` searches the person | 403 |
 | `GET /settings` | signed in | settings | |
 | `PUT /settings` (fields sent change) | admin | 200 settings | 403, 422 `validation_failed` |
+| `GET\|PUT\|DELETE /settings/mail` `{host, port, encryption: SSL\|STARTTLS\|NONE, username, password, fromAddress, fromName}` | super admin | the SMTP server, never its password (`hasPassword`); an empty `password` keeps the stored one | 403, 422 `validation_failed` (`password` again when the host or the user changes) |
+| `POST /settings/mail/test` | super admin | 200 `{sentTo}`: emails the person now, without the queue | 403, 422 `mail_test_failed` with the server's answer in `detail` |
 
 ## Data model decisions
 
@@ -165,8 +167,12 @@ endpoint. The full contract is `backend/assets/react/shared/api/openapi.json` (`
 - **The audit trail records every `Audited` entity** (a Shared interface each says its project through) in the
   change's own transaction; while an Admin uses "Ver como", entries name both ("Laura Gómez (vía Administrador)").
 - **Emails follow domain events.** The Notification context handles the other contexts' events after their
-  command commits and queues templated emails on Messenger (the cron consumer sends them); a failing handler is
+  command commits and queues templated emails on Messenger (the cron consumer sends them; sign-in links go at once, without the queue); a failing handler is
   logged and never turns a saved change into an error. `app:alerts:daily` sends the daily digest.
+- **The mail server saved in Configuración wins over `MAILER_DSN`**, which is the fallback while none is saved
+  (`ConfiguredTransport` decorates the mailer's transport and reads it for each email). Only a super admin sets it:
+  sign-in links travel through it. Its password is encrypted with a key derived from `APP_SECRET`, so changing
+  `APP_SECRET` means typing it again.
 - **Dashboards are a read side** (Reporting) computing earned value from Planning's stages and Expense's spending;
   each chart can be read as a table.
 - **Upload folders are 0750** in production (`UPLOAD_DIR_MODE`); the Docker dev stack uses 0755 so the node

@@ -139,6 +139,7 @@ Every create/update/state change on money-related entities stores: user, timesta
 | Team Lead per-expense limit | 500.000 COP | Global, project override |
 | Caja menor low-balance threshold | 20% of last top-up | Global, project override |
 | Budget warning thresholds | 80%, 100% | Global, project override |
+| Mail server (SMTP) | `MAILER_DSN` | Global, super admin only |
 
 ## 5. Email alerts (PM and Admin)
 
@@ -177,7 +178,7 @@ Every create/update/state change on money-related entities stores: user, timesta
 - **Money**: stored as `BIGINT` in minor units, using `brick/money` in PHP. Never floats.
 - **Frontend**: React + TypeScript + Vite, React Router, TanStack Query, react-i18next (Spanish), `Intl` formatting with the es-CO locale, a component library, and Recharts. Built locally into `public/app/` and served by Symfony, which avoids CORS and needs no Node on the server.
 - **Files**: stored outside the web root (`var/uploads`) and served through a controller that checks permissions.
-- **Async/cron**: emails go through the Messenger Doctrine transport, consumed by a cPanel cron job (`messenger:consume --time-limit=50` every minute). Daily cron for overdue-milestone checks.
+- **Async/cron**: emails (except sign-in links) go through the Messenger Doctrine transport, consumed by a cPanel cron job (`messenger:consume --time-limit=50` every minute). Daily cron for overdue-milestone checks.
 
 ### 7.3 Local Docker environment
 `php` (Apache + mod_php, similar to cPanel, with `.htaccess`), `mysql`, `node` (Vite dev server/build), `mailpit` (captures emails).
@@ -286,7 +287,7 @@ Still open: hosting details (PHP version, MySQL or MariaDB, SSH access).
   - PV = the share of each stage that should be done today. If every milestone in the stage has a planned date, PV uses those dates. Otherwise it assumes steady progress between the stage's planned start and end dates.
   - CPI = EV/AC, SPI = EV/PV, EAC = BAC/CPI. Health levels: ≥ 1 good, 0.9–1 warning, < 0.9 critical.
 - **Emails** (Spanish, HTML):
-  - They are buffered during a request and sent only if it succeeds, through the Messenger queue.
+  - They are buffered during a request and sent only if it succeeds, through the Messenger queue. Sign-in links are the exception: sent at once.
 
   | Trigger | Recipients |
   |---|---|
