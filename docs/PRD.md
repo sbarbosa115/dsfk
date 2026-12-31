@@ -98,6 +98,7 @@ Symfony roles: `ROLE_USER`, `ROLE_ADMIN`, `ROLE_SUPER_ADMIN`.
 | Attachment | project, movement or expense, storedName, originalName, mimeType, size, uploadedBy | Deposit proofs and expense receipts. |
 | AuditLog | projectId, user, action, entityType, entityId, changes | Before/after values. |
 | Setting | key, value | Global key-value settings. |
+| MailServer | host, port, encryption, username, password (encrypted), fromAddress, fromName | One row or none; none means `MAILER_DSN`. |
 
 **Money.** Stored as `BIGINT` minor units, handled with `brick/money`. Never floats.
 **Balances.** Always computed from non-voided ledger entries; never stored.
@@ -206,7 +207,7 @@ stateDiagram-v2
 | Health | ≥ 1 good · 0.9–1 warning · < 0.9 critical |
 
 ### 4.9 Email alerts
-Spanish HTML emails, buffered during the request and sent only if it succeeds, via the Messenger queue.
+Spanish HTML emails, buffered during the request and sent only if it succeeds, via the Messenger queue. Sign-in links are sent at once instead.
 
 | Trigger | Recipients |
 | --- | --- |
@@ -228,6 +229,7 @@ Spanish HTML emails, buffered during the request and sent only if it succeeds, v
 | Team Lead per-expense limit | 500.000 COP |
 | Caja menor low-balance threshold | 20% of the last top-up |
 | Budget warning thresholds | 80%, 100% |
+| Mail server (SMTP), super admin only, with a test email | `MAILER_DSN` |
 
 ### 4.11 Audit log
 A Doctrine listener records create, update and delete on planning, money, user and settings entities:
@@ -260,7 +262,7 @@ Any non-`/api` GET is served the React SPA.
 | --- | --- |
 | Auth | `POST /login`, `POST /logout`, `POST /login/link`, `GET /me`, `POST /impersonate?_switch_user=<email\|_exit>` |
 | Users (Admin) | `GET /users`, `POST /users`, `PATCH /users/{id}` |
-| Settings (Admin) | `GET /settings`, `PUT /settings` |
+| Settings (Admin) | `GET /settings`, `PUT /settings`; super admin: `GET/PUT/DELETE /settings/mail`, `POST /settings/mail/test` |
 | Projects | `GET/POST /projects`, `GET/PATCH /projects/{id}`, `POST /projects/{id}/members`, `DELETE /projects/{id}/members/{memberId}` |
 | Plan | `GET /projects/{id}/plan`, `POST /projects/{id}/categories`, `POST /projects/{id}/stages`, `PUT /projects/{id}/stages/order`, `PUT /projects/{id}/budget/contingency`, `POST /projects/{id}/budget/{submit\|return\|approve}` |
 | Stages | `PATCH/DELETE /stages/{id}`, `POST /stages/{id}/start`, `POST /stages/{id}/complete`, `POST /stages/{id}/lines`, `POST /stages/{id}/milestones` |

@@ -78,6 +78,10 @@ Edit `backend/.env.local`:
 | `MAILER_FROM` | `Control de Proyectos <no-reply@lentti.shop>` |
 | `APP_URL` / `DEFAULT_URI` | `https://omaha.lentti.shop` |
 
+Once signed in, a super admin can set the mail server in *Configuración › Servidor de correo* instead and send a test
+email from there. The one saved there wins over `MAILER_DSN` and `MAILER_FROM`. The cron job of section 2 is still
+needed: only the test email and the sign-in links skip the queue.
+
 ### 1.6 Install
 ```bash
 cd ~/dsfk && ./deploy/cpanel-update.sh
@@ -156,7 +160,8 @@ people who had the app open to do the same.
 
 This release removes passwords. Check these first, or people are locked out:
 1. **Usuarios**: every active user has a real email they can read. Correct the made-up ones.
-2. Emails arrive: `MAILER_DSN` and `APP_URL` in `backend/.env.local` are right and the `messenger:consume` cron runs.
+2. Emails arrive: `MAILER_DSN` and `APP_URL` in `backend/.env.local` are right. Sign-in links are sent at once,
+   without the `messenger:consume` cron.
 
 People already signed in stay signed in.
 
@@ -215,7 +220,10 @@ delete it with `~/dsfk-src` and `~/dsfk-build`.
 | 404 on every page but `/` | The front-controller block is missing from `backend/public/.htaccess`: run the script (it appends it) |
 | 403, or the site shows a folder listing | The Document Root must be `dsfk/backend/public` |
 | Nobody can sign in: the link does not arrive | `bin/console app:login-link <email>` prints one to get in meanwhile. Then the next row |
-| Emails never arrive | Is the `messenger:consume` cron there (the script warns if not)? Is `MAILER_DSN` correct? Check `messenger:failed:show` and `backend/var/log/worker.log` |
+| A mail server saved in Configuración is wrong and nobody can sign in | Get in with `bin/console app:login-link <email>` and correct it, or press *Quitar este servidor* |
+| "The stored secret cannot be read" in the logs | `APP_SECRET` changed: type the mail password again in Configuración |
+| Sign-in links never arrive | They skip the queue, so it is not the cron. Does the email belong to an active user (`app:login-link <email>` says so)? Is the mail server right? Look for `Notification email failed` in the app's log |
+| Other emails never arrive | Does *Configuración › Enviar correo de prueba* arrive? If it does, the problem is the cron. Is the `messenger:consume` cron there (the script warns if not)? Is `MAILER_DSN` correct? Check `messenger:failed:show` and `backend/var/log/worker.log` |
 | A new button or screen is missing after a deploy | The open tab still runs the old screens: reload with Ctrl+Shift+R, or sign out and in. Check the build has it: `grep -l "<a text of the new screen>" backend/public/build/*.js` |
 | Login works, then you're logged out immediately | `backend/var/sessions` must be writable: run the script, then `bin/console app:doctor` |
 | Upload rejected as too large | `upload_max_filesize` and `post_max_size` must be at least 12M (*MultiPHP INI Editor*) |

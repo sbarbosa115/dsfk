@@ -65,3 +65,8 @@ petty_cash_low:
 reimbursed:
     subject: 'Te reembolsaron gastos de {project}'
     body: 'Se te reembolsaron {total} de la caja menor de {project} por estos gastos:'
+
+# Configuración › Correo › Enviar correo de prueba (App\Settings\Infrastructure\Mail\DirectMailTester).
+mail_test:
+    subject: 'Correo de prueba de Control de Proyectos'
+    body: 'Si lees este mensaje, el servidor de correo está bien configurado.'

@@ -25,7 +25,7 @@ There are no passwords. On `/login` a person types their email and gets a link; 
 ## How
 
 - Symfony's `login_link` authenticator signs and checks the links (`security.yaml`); `RequestLoginLink` creates one
-  and the Notification context emails it, through the queue like every other email.
+  and the Notification context emails it at once, without the queue: the person is waiting for it.
 - **No migration.** `user.password` is unused but stays, so rolling back this release still finds the old hashes. A
   later migration drops it.
 - Sessions open during the deploy stay open.
@@ -34,7 +34,7 @@ There are no passwords. On `/login` a person types their email and gets a link; 
 
 - **Every active user needs a real mailbox**: whoever has a made-up email can no longer sign in. Fix them in
   Usuarios first.
-- **Email must work**: `MAILER_DSN`, `APP_URL` and the `messenger:consume` cron.
+- **Email must work**: `MAILER_DSN` and `APP_URL`.
 
 ## Out of scope
 

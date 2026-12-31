@@ -11,7 +11,7 @@ use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Component\Clock\Clock;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Console\Tester\CommandTester;
-use Symfony\Component\Mailer\Messenger\SendEmailMessage;
+use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
 final class AuthTest extends ApiTestCase
@@ -22,13 +22,13 @@ final class AuthTest extends ApiTestCase
 
         $this->request('POST', '/api/login', ['email' => 'PM@example.com']);
         $this->assertStatus(204);
-        $emails = $this->queuedEmails();
+        self::assertSame([], $this->queued());
+        $emails = $this->sentEmails();
         self::assertCount(1, $emails);
         self::assertSame('pm@example.com', $emails[0]->getTo()[0]->getAddress());
         self::assertSame('Tu enlace para ingresar', $emails[0]->getSubject());
-        $path = $emails[0]->getContext()['path'];
-        self::assertIsString($path);
-        self::assertStringStartsWith('/login/link?', $path);
+        self::assertSame(1, preg_match('#href="https?://[^/"]+(/login/link\?[^"]+)"#', (string) $emails[0]->getHtmlBody(), $match));
+        $path = html_entity_decode($match[1]);
 
         $data = $this->json('POST', '/api'.$path);
         $this->assertStatus(200);
@@ -47,7 +47,8 @@ final class AuthTest extends ApiTestCase
         foreach (['old@example.com', 'nobody@example.com'] as $email) {
             self::assertNull($this->request('POST', '/api/login', ['email' => $email]));
             $this->assertStatus(204);
-            self::assertSame([], $this->queuedEmails());
+            self::assertSame([], $this->sentEmails());
+            self::assertSame([], $this->queued());
         }
     }
 
@@ -193,21 +194,26 @@ final class AuthTest extends ApiTestCase
     }
 
     /**
-     * The emails the last request queued.
+     * The emails the last request sent itself.
      *
      * @return list<TemplatedEmail>
      */
-    private function queuedEmails(): array
+    private function sentEmails(): array
     {
         $emails = [];
-        foreach (self::service(InMemoryTransport::class, 'messenger.transport.async')->getSent() as $envelope) {
-            $message = $envelope->getMessage();
-            self::assertInstanceOf(SendEmailMessage::class, $message);
-            $email = $message->getMessage();
+        foreach (self::getMailerEvents() as $event) {
+            self::assertFalse($event->isQueued());
+            $email = $event->getMessage();
             self::assertInstanceOf(TemplatedEmail::class, $email);
             $emails[] = $email;
         }
 
         return $emails;
+    }
+
+    /** @return list<Envelope> */
+    private function queued(): array
+    {
+        return array_values(self::service(InMemoryTransport::class, 'messenger.transport.async')->getSent());
     }
 }

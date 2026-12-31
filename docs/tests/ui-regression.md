@@ -130,6 +130,11 @@ a minus sign cannot be typed.)
 Límite `750000`, Alertas `100, 75, 75` › Guardar. **Expected:** "Cambios guardados.", the field shows
 `75, 100`, and reloading the page keeps the values.
 
+**SET-03 · Mail server (super admin)**
+Servidor `mailpit`, Seguridad "Sin cifrar", Puerto `1025`, a remitente › Guardar › Enviar correo de prueba.
+**Expected:** the email is in Mailpit, from that remitente. With Servidor `nohost.invalid` the test shows the error.
+Quitar este servidor asks first and empties the form. An ordinary Admin does not see the section.
+
 ## 5. Projects
 
 **PRJ-01 · An admin with no projects is told to create one**
