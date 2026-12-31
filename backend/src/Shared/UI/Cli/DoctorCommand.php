@@ -47,7 +47,6 @@ final readonly class DoctorCommand
         $check('Environment is prod', 'prod' === $this->environment, $this->environment);
         $check('APP_SECRET set', \strlen($this->appSecret) >= 16);
         $check('APP_URL set', str_starts_with($this->appUrl, 'http') && !str_contains($this->appUrl, 'localhost'), $this->appUrl);
-        $check('MAILER_DSN set', !str_starts_with($this->mailerDsn, 'null://'), self::maskDsn($this->mailerDsn));
 
         foreach (['var/cache', 'var/log', 'var/sessions'] as $dir) {
             $path = $this->projectDir.'/'.$dir;
@@ -61,7 +60,10 @@ final readonly class DoctorCommand
         try {
             $check('Database connection', true, (string) $this->connection->fetchOne('SELECT VERSION()'));
             $tables = $this->connection->createSchemaManager()->listTableNames();
-            $check('Database migrated', [] === array_diff(['budget', 'fund_movement', 'expense', 'audit_log', 'messenger_messages'], $tables), 'run doctrine:migrations:migrate if FAIL');
+            $check('Database migrated', [] === array_diff(['budget', 'fund_movement', 'expense', 'audit_log', 'messenger_messages', 'mail_server'], $tables), 'run doctrine:migrations:migrate if FAIL');
+            // The one saved in Configuración wins over MAILER_DSN.
+            $savedHost = \in_array('mail_server', $tables, true) ? $this->connection->fetchOne('SELECT host FROM mail_server') : false;
+            $check('Mail server set', \is_string($savedHost) || !str_starts_with($this->mailerDsn, 'null://'), \is_string($savedHost) ? "$savedHost (Configuración)" : self::maskDsn($this->mailerDsn).' (MAILER_DSN)');
         } catch (\Throwable $e) {
             $check('Database connection', false, mb_substr($e->getMessage(), 0, 120));
         }

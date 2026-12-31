@@ -867,6 +867,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings/mail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The saved mail server, without its password. Super admin only. */
+        get: operations["get_api_mail_server_show"];
+        /** Send the emails through this server from now on. Super admin only. */
+        put: operations["put_api_mail_server_save"];
+        post?: never;
+        /** Forget the saved server and go back to MAILER_DSN. Super admin only. */
+        delete: operations["delete_api_mail_server_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/mail/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Email the signed-in super admin now, without the queue, through the server in use. */
+        post: operations["post_api_mail_server_test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings": {
         parameters: {
             query?: never;
@@ -1213,6 +1249,29 @@ export interface components {
             userId: number;
             /** @default null */
             role: components["schemas"]["ProjectRole"] | null;
+        };
+        /** @enum {string} */
+        MailEncryption: "SSL" | "STARTTLS" | "NONE";
+        MailServerInput: {
+            /** @default  */
+            host: string;
+            /** @default 465 */
+            port: number;
+            encryption?: components["schemas"]["MailEncryption"];
+            /**
+             * Empty: the server takes emails without signing in.
+             * @default null
+             */
+            username: string | null;
+            /**
+             * Empty: keep the stored one. Asked again when the server or the user changes.
+             * @default null
+             */
+            password: string | null;
+            /** @default  */
+            fromAddress: string;
+            /** @default  */
+            fromName: string;
         };
         SettingsInput: {
             /** @default null */
@@ -1863,6 +1922,30 @@ export interface components {
             stages: components["schemas"]["StageHealthOutput"][];
             monthly: components["schemas"]["MonthFlowOutput"][];
             alerts: components["schemas"]["DashboardAlertOutput"][];
+        };
+        MailServerOutput: {
+            /** false: none is saved, and emails go through the server's own MAILER_DSN */
+            configured: boolean;
+            /** @default null */
+            host: string | null;
+            /** @default null */
+            port: number | null;
+            /** @default null */
+            encryption: components["schemas"]["MailEncryption"] | null;
+            /** @default null */
+            username: string | null;
+            /**
+             * The password itself is never sent
+             * @default false
+             */
+            hasPassword: boolean;
+            /** @default null */
+            fromAddress: string | null;
+            /** @default null */
+            fromName: string | null;
+        };
+        MailTestOutput: {
+            sentTo: string;
         };
         SettingsOutput: {
             /** ISO 4217 code for new projects */
@@ -4426,6 +4509,144 @@ export interface operations {
             };
             /** @description project_not_found (also outside the project) */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    get_api_mail_server_show: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The mail server */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailServerOutput"];
+                };
+            };
+            /** @description Not a super admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    put_api_mail_server_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailServerInput"];
+            };
+        };
+        responses: {
+            /** @description The mail server */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailServerOutput"];
+                };
+            };
+            /** @description Not a super admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description validation_failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    delete_api_mail_server_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No mail server saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailServerOutput"];
+                };
+            };
+            /** @description Not a super admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    post_api_mail_server_test: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The mail server took the email */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailTestOutput"];
+                };
+            };
+            /** @description Not a super admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description mail_test_failed, with the server's answer in `detail` */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

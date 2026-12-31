@@ -42,3 +42,5 @@
 "The stage is already completed.": "La etapa ya está finalizada."
 "The stage's milestone weights cannot add up to more than 100 %.": "La suma de los pesos de la etapa no puede superar el 100 %."
 "The weight must be between 0.01 % and 100 %.": "El peso debe estar entre 0,01 % y 100 %."
+"Type the password again: the server or the user changed.": "Escribe la contraseña de nuevo: cambió el servidor o el usuario."
+"Type the password.": "Escribe la contraseña."

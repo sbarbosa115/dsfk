@@ -3554,6 +3554,156 @@
                 }
             }
         },
+        "/api/settings/mail": {
+            "get": {
+                "tags": [
+                    "Settings"
+                ],
+                "summary": "The saved mail server, without its password. Super admin only.",
+                "operationId": "get_api_mail_server_show",
+                "responses": {
+                    "200": {
+                        "description": "The mail server",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MailServerOutput"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Not a super admin",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "Settings"
+                ],
+                "summary": "Send the emails through this server from now on. Super admin only.",
+                "operationId": "put_api_mail_server_save",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/MailServerInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The mail server",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MailServerOutput"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Not a super admin",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "validation_failed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Settings"
+                ],
+                "summary": "Forget the saved server and go back to MAILER_DSN. Super admin only.",
+                "operationId": "delete_api_mail_server_remove",
+                "responses": {
+                    "200": {
+                        "description": "No mail server saved",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MailServerOutput"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Not a super admin",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/settings/mail/test": {
+            "post": {
+                "tags": [
+                    "Settings"
+                ],
+                "summary": "Email the signed-in super admin now, without the queue, through the server in use.",
+                "operationId": "post_api_mail_server_test",
+                "responses": {
+                    "200": {
+                        "description": "The mail server took the email",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MailTestOutput"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Not a super admin",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "mail_test_failed, with the server's answer in `detail`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/settings": {
             "get": {
                 "tags": [
@@ -4325,6 +4475,57 @@
                             }
                         ],
                         "default": null
+                    }
+                },
+                "type": "object"
+            },
+            "MailEncryption": {
+                "type": "string",
+                "enum": [
+                    "SSL",
+                    "STARTTLS",
+                    "NONE"
+                ]
+            },
+            "MailServerInput": {
+                "properties": {
+                    "host": {
+                        "type": "string",
+                        "default": "",
+                        "maxLength": 255
+                    },
+                    "port": {
+                        "type": "integer",
+                        "default": 465,
+                        "maximum": 65535,
+                        "minimum": 1
+                    },
+                    "encryption": {
+                        "$ref": "#/components/schemas/MailEncryption"
+                    },
+                    "username": {
+                        "title": "Empty: the server takes emails without signing in.",
+                        "type": "string",
+                        "nullable": true,
+                        "default": null,
+                        "maxLength": 180
+                    },
+                    "password": {
+                        "title": "Empty: keep the stored one. Asked again when the server or the user changes.",
+                        "type": "string",
+                        "nullable": true,
+                        "default": null,
+                        "maxLength": 255
+                    },
+                    "fromAddress": {
+                        "type": "string",
+                        "default": "",
+                        "maxLength": 180
+                    },
+                    "fromName": {
+                        "type": "string",
+                        "default": "",
+                        "maxLength": 100
                     }
                 },
                 "type": "object"
@@ -6656,6 +6857,68 @@
                         "items": {
                             "$ref": "#/components/schemas/DashboardAlertOutput"
                         }
+                    }
+                },
+                "type": "object"
+            },
+            "MailServerOutput": {
+                "required": [
+                    "configured"
+                ],
+                "properties": {
+                    "configured": {
+                        "title": "false: none is saved, and emails go through the server's own MAILER_DSN",
+                        "type": "boolean"
+                    },
+                    "host": {
+                        "type": "string",
+                        "nullable": true,
+                        "default": null
+                    },
+                    "port": {
+                        "type": "integer",
+                        "nullable": true,
+                        "default": null
+                    },
+                    "encryption": {
+                        "nullable": true,
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/MailEncryption"
+                            }
+                        ],
+                        "default": null
+                    },
+                    "username": {
+                        "type": "string",
+                        "nullable": true,
+                        "default": null
+                    },
+                    "hasPassword": {
+                        "title": "The password itself is never sent",
+                        "type": "boolean",
+                        "default": false
+                    },
+                    "fromAddress": {
+                        "type": "string",
+                        "nullable": true,
+                        "default": null
+                    },
+                    "fromName": {
+                        "type": "string",
+                        "nullable": true,
+                        "default": null
+                    }
+                },
+                "type": "object"
+            },
+            "MailTestOutput": {
+                "required": [
+                    "sentTo"
+                ],
+                "properties": {
+                    "sentTo": {
+                        "type": "string"
                     }
                 },
                 "type": "object"

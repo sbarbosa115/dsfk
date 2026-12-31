@@ -1,7 +1,7 @@
 framework:
     mailer:
+        # Used while no mail server is saved in Configuración (App\Settings\Infrastructure\Mail\ConfiguredTransport).
         dsn: '%env(MAILER_DSN)%'
-        envelope:
-            sender: '%env(MAILER_FROM)%'
+        # The envelope's sender is the From address: MAILER_FROM, or the saved server's own.
         headers:
             From: '%env(MAILER_FROM)%'

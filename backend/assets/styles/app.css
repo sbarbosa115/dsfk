@@ -252,7 +252,8 @@ code {
 }
 
 /* Every setting's input is one width, whatever it holds (QA-0017). */
-.settings-section .field input {
+.settings-section .field input,
+.settings-section .field select {
   max-width: 16rem;
 }
 
