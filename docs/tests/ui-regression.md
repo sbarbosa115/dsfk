@@ -131,9 +131,9 @@ Límite `750000`, Alertas `100, 75, 75` › Guardar. **Expected:** "Cambios guar
 `75, 100`, and reloading the page keeps the values.
 
 **SET-03 · Mail server (super admin)**
-Servidor `mailpit`, Seguridad "Sin cifrar", Puerto `1025`, a remitente › Guardar › Enviar correo de prueba.
+Configuración › pestaña Correo. Servidor `mailpit`, Seguridad "Sin cifrar", Puerto `1025`, a remitente › Guardar › Enviar correo de prueba.
 **Expected:** the email is in Mailpit, from that remitente. With Servidor `nohost.invalid` the test shows the error.
-Quitar este servidor asks first and empties the form. An ordinary Admin does not see the section.
+Quitar este servidor asks first and empties the form. An ordinary Admin sees no tabs, only the general values.
 
 ## 5. Projects
 

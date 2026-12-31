@@ -906,7 +906,7 @@
       {
         "heading": "Servidor de correo (solo super administradores)",
         "steps": [
-          "En Configuración, baja a Servidor de correo (SMTP) y escribe el servidor, la seguridad, el usuario, la contraseña y el remitente que te da tu proveedor.",
+          "En Configuración, abre la pestaña Correo y escribe el servidor, la seguridad, el usuario, la contraseña y el remitente que te da tu proveedor.",
           "Presiona Guardar.",
           "Presiona Enviar correo de prueba: te llega a tu propio correo, o ves la respuesta del servidor si algo falla."
         ],
